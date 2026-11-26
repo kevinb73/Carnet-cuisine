@@ -596,7 +596,7 @@ RECIPES.push(
   {
     id: "tikka", title: "Poulet tikka masala léger", tags: ["Riz","Épicé","Sauce"],
     blurb: "Sauce tomate épicée, onctueuse au fromage blanc. Le goût du resto, sans la crème.",
-    kcal: 480, protein: 45, minutes: 40, base: 4, maxPerBowl: 4,
+    kcal: 490, protein: 46, minutes: 40, base: 4, maxPerBowl: 4,
     ingredients: [
       { group: "Riz", items: [ { q: 260, u: "g", n: "riz basmati" } ]},
       { group: "Curry", items: [
@@ -608,6 +608,7 @@ RECIPES.push(
         { q: 1, u: "c. à café", n: "paprika" },
         { q: 600, u: "g", n: "filets de poulet en dés" },
         { q: 400, u: "g", n: "pulpe de tomate" },
+        { q: 300, u: "g", n: "haricots verts surgelés coupés" },
         { q: 200, u: "g", n: "fromage blanc 0 %" },
       ]},
     ],
@@ -615,7 +616,7 @@ RECIPES.push(
       RICE_STEP(260),
       { title: "Base épicée", text: "Mets <b>oignons</b>, <b>huile</b>, <b>ail</b>, <b>gingembre</b>, <b>garam masala</b> et <b>paprika</b> dans le bol.",
         robot: { temp: 120, speed: 1, time: 4*60, reverse: false } },
-      { title: "Cuire le poulet", text: "Ajoute <b>le poulet</b> et <b>la pulpe de tomate</b>.",
+      { title: "Cuire le poulet", text: "Ajoute <b>le poulet</b>, <b>la pulpe de tomate</b> et <b>les haricots verts</b> encore surgelés.",
         robot: { temp: 100, speed: 1, time: 15*60, reverse: true } },
       { title: "Lier au fromage blanc", text: "Hors chauffe, ajoute <b>le fromage blanc</b>.",
         robot: { temp: 0, speed: 2, time: 30, reverse: true },
@@ -1653,7 +1654,7 @@ const PARTS = {
   "couscous-poulet":{poulet:.45,merguez:.3,oignons:.15,carottes:.25,courgettes:.5,pulpe:.4,poischiches:.24,semoule:.2,extra:.4},
   "boulettes-orientales":{boeuf5:.6,pulpe:.75,courgettes:.25,oignons:.1,semoule:.24,extra:.6},
   "tajine-citron":{poulet:.6,oignons:.15,carottes:.35,olives:.06,semoule:.24,extra:.7},
-  "tikka":{poulet:.6,basmati:.26,oignons:.15,pulpe:.4,fromageblanc:.2,extra:.5},
+  "tikka":{poulet:.6,basmati:.26,oignons:.15,pulpe:.4,hverts:.3,fromageblanc:.2,extra:.5},
   "dinde-moutarde":{dinde:.6,champignons:.4,creme:.15,pates:.28,oignons:.1,extra:.2},
   "bolo":{boeuf5:.5,carottes:.2,courgettes:.25,oignons:.1,pulpe:.8,concentre:.02,pates:.28,parmesan:.04,extra:.2},
   "basquaise":{poulet:.6,poivrons:.6,pulpe:.4,oignons:.15,riz:.26,extra:.2},
