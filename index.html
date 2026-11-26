@@ -218,6 +218,16 @@ button.row:active,.row.tap:active{background:var(--fill)}
 .pf em{font-style:normal;color:var(--label2)}
 .pres{margin-top:12px;font-size:17px}
 .pres b{font-size:26px;font-weight:700;color:var(--tint)}
+.day{padding:16px 18px}
+.day .dh{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.day .dh span{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.02em;color:var(--label2)}
+.day .dh b{font-size:24px;font-weight:700;color:var(--tint)}
+.day .dparts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.day .dparts div{background:var(--fill);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.day .dparts span{font-size:12px;color:var(--label2)}
+.day .dparts b{font-size:17px;font-weight:600}
+.day .dnote{margin-top:10px;font-size:13px;line-height:1.4;color:var(--label)}
+.day .dnote span{color:var(--label2)}
 .card{margin-top:16px;background:var(--bg2);border-radius:var(--r);padding:14px 16px;font-size:15px;line-height:1.45}
 .card .h{font-size:13px;font-weight:600;color:var(--label2);text-transform:uppercase;letter-spacing:.01em;margin-bottom:6px;display:flex;align-items:center;gap:6px}
 details.card summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:600;color:var(--label)}
@@ -2337,6 +2347,27 @@ function parallelCard(where){
 }
 
 /* ---------- MENU ---------- */
+/* Journée type : calories d'un repas moyen (pondéré par le nombre de repas de chaque plat), pas du total du batch */
+function dayCard(meals, pdjs){
+  if (!meals.length) return "";
+  const avg = (list, k) => { const n = list.reduce((t, m) => t + mealsOf(m), 0); return n ? list.reduce((t, m) => t + recipeById(m.id)[k] * mealsOf(m), 0) / n : 0; };
+  const r10 = x => Math.round(x / 10) * 10, fmt = x => r10(x).toLocaleString("fr-FR");
+  const mk = avg(meals, "kcal"), mp = avg(meals, "protein"), bk = avg(pdjs, "kcal"), bp = avg(pdjs, "protein");
+  const day = 2 * mk + bk, prot = Math.round(2 * mp + bp);
+  const note = day < 1300 ? `C'est bas pour toi : ${pdjs.length ? "ajoute" : "ajoute un petit-déj ou"} une collation (fromage blanc 0 %, environ 100 kcal) pour éviter les fringales.`
+    : day > 1900 ? "Au-dessus de 1 900 kcal, ton déficit se réduit : choisis un plat plus léger."
+    : "Dans la bonne zone pour perdre du poids (1 300 à 1 900 kcal par jour).";
+  return `<div class="card day ${animIn ? "rise" : ""}">
+    <div class="dh"><span>Ta journée type</span><b>≈ ${fmt(day)} kcal</b></div>
+    <div class="dparts">
+      <div><span>☀️ Petit-déj</span><b>${pdjs.length ? fmt(bk) : "—"}</b></div>
+      <div><span>🍽️ Midi</span><b>${fmt(mk)}</b></div>
+      <div><span>🌙 Soir</span><b>${fmt(mk)}</b></div>
+    </div>
+    <div class="dnote">${prot} g de protéines. ${note}<br><span>Moyenne d'un repas de tes plats. Boissons et extras non comptés.</span></div>
+  </div>`;
+}
+
 function renderMenu(){
   const total = totalMeals(), pct = Math.min(1, total / GOAL), C = 2 * Math.PI * 41;
   const cost = menu.reduce((t, m) => t + costOf(recipeById(m.id)) * mealsOf(m), 0);
@@ -2360,6 +2391,7 @@ function renderMenu(){
         </div>
       </div>
     </div>
+    ${dayCard(meals, pdjs)}
     ${parallelCard("menu")}
     ${hasBatch ? `<div class="btns" style="margin-top:12px">
       <button class="btn fill" data-act="openplan">${ICON.flame}Lancer le batch</button>
@@ -2371,7 +2403,7 @@ function renderMenu(){
         <div class="row ${animIn ? "rise" : ""}" style="--i:${i}">
           <button class="tap" data-open="${r.id}" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:left">
             ${tileHtml(r)}
-            <div class="main"><div class="ttl">${r.title}</div><div class="meta">${meals} repas · ${batchesOf(m) > 1 ? `${batchesOf(m)} fournées (${splitBatches(meals).join("+")})` : "1 fournée"}</div></div>
+            <div class="main"><div class="ttl">${r.title}</div><div class="meta">${meals} repas · ${r.kcal} kcal · ${batchesOf(m) > 1 ? `${batchesOf(m)} fournées (${splitBatches(meals).join("+")})` : "1 fournée"}</div></div>
           </button>
           <div class="stepper mstep"><button data-menun="${r.id}" data-d="-1" aria-label="Un repas de moins">${ICON.minus}</button><span class="val">${meals}</span><button data-menun="${r.id}" data-d="1" aria-label="Un repas de plus">${ICON.plus}</button></div>
           <button class="circle" data-more="${r.id}" aria-label="Plus d'options" style="color:var(--label2);width:28px;height:28px">${ICON.more}</button>
@@ -2385,7 +2417,7 @@ function renderMenu(){
         <div class="row ${animIn ? "rise" : ""}" style="--i:${i + meals.length}">
           <button class="tap" data-open="${r.id}" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:left">
             ${tileHtml(r)}
-            <div class="main"><div class="ttl">${r.title}</div><div class="meta">${plural(n, "matin")} · ${r.when}</div></div>
+            <div class="main"><div class="ttl">${r.title}</div><div class="meta">${plural(n, "matin")} · ${r.kcal} kcal · ${r.when}</div></div>
           </button>
           <div class="stepper mstep"><button data-menun="${r.id}" data-d="-1" aria-label="Un matin de moins">${ICON.minus}</button><span class="val">${n}</span><button data-menun="${r.id}" data-d="1" aria-label="Un matin de plus">${ICON.plus}</button></div>
           <button class="circle" data-more="${r.id}" aria-label="Plus d'options" style="color:var(--label2);width:28px;height:28px">${ICON.more}</button>
