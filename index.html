@@ -2619,6 +2619,9 @@ function renderCourses(){
   const el = $("tab-courses");
   const { need, pantry } = shoppingList();
   const keys = Object.keys(need).sort((a, b) => PRODUCTS[a].kw.localeCompare(PRODUCTS[b].kw, "fr"));
+  // nouvelle sélection de plats = nouvelle liste : on oublie les cases cochées des courses précédentes
+  const sig = menu.map(m => m.id).sort().join(",");
+  if (store.get("courses-sig", null) !== sig) { store.set("courses-sig", sig); store.set("courses-checked", []); if (cartState.status === "added" || cartState.status === "error") cartState.status = "idle"; }
   const checked = new Set(store.get("courses-checked", []));
   let total = 0;
   const rows = keys.map((k, i) => {
