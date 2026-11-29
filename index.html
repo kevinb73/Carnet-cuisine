@@ -1590,7 +1590,7 @@ const GLOSS = [
 ];
 const ROBOT_GLOSS = [
   { test: rb => rb.reverse, term: "Sens inverse", def: "le bouton avec la flèche qui tourne à l'envers : les lames mélangent sans couper. Indispensable pour garder les morceaux de viande entiers." },
-  { test: rb => rb.temp === "varoma", term: "Température Varoma", def: "le réglage le plus chaud, qui fait bouillir l'eau fort pour produire de la vapeur." },
+  { test: rb => rb.temp === "varoma", term: "120 °C (vapeur)", def: "sur le Monsieur Cuisine, la cuisson vapeur se fait à 120 °C : l'eau bout fort et produit la vapeur qui monte dans le Varoma." },
   { test: rb => rb.temp === 0, term: "0 °C", def: "pas de chauffe : le robot mélange ou mixe seulement." },
 ];
 function glossFor(st){
@@ -2235,9 +2235,10 @@ const tokens = t => norm(t).replace(/^(l'|d')/, "").split(/[^a-z0-9]+/).filter(w
 function annotateSteps(recipe, factor){
   const ings = [];
   recipe.ingredients.forEach(g => g.items.forEach(it => ings.push({ it, toks: tokens(it.n), used: false })));
-  return recipe.steps.map(st => annotateText(st.text, ings, factor));
+  return recipe.steps.map(st => annotateText(st.text, ings, factor, isSteam(st)));
 }
-function annotateText(text, ings, factor){
+const isSteam = st => !!(st && st.robot && st.robot.temp === "varoma");
+function annotateText(text, ings, factor, steam){
   return String(text).replace(/<b>(.*?)<\/b>/g, (whole, inner) => {
     if (/\d/.test(inner)) return whole;                 // quantité déjà écrite
     const kt = tokens(inner); if (!kt.length) return whole;
@@ -2248,7 +2249,9 @@ function annotateText(text, ings, factor){
     const pick = cands.length ? cands[0].x : null;
     if (!pick) return whole;
     pick.used = true;
-    return `${whole} <span class="qty">${fmtQty(pick.it.q * factor, pick.it.u)}</span>`;
+    // l'eau de la cuisson vapeur ne diminue pas avec le nombre de portions : il en faut assez pour toute la durée
+    const f = steam && /^eau\b/i.test(pick.it.n) && pick.it.u === "ml" ? Math.max(1, factor) : factor;
+    return `${whole} <span class="qty">${fmtQty(pick.it.q * f, pick.it.u)}</span>`;
   });
 }
 
@@ -2328,7 +2331,7 @@ function stepHtml(r, idx){
       }
     }
     const factor = st.factor != null ? st.factor : (store.get("portions:"+rec.id, rec.base) / rec.base) * (st.mult || 1);
-    const out = annotateText(st.text, pools[key], factor);
+    const out = annotateText(st.text, pools[key], factor, isSteam(st));
     if (i === idx) html = out;
   }
   return html;
@@ -2726,7 +2729,7 @@ function renderDetail(){
         <button class="row ${done ? "done" : ""}" data-chk="${key}"><span class="check">${ICON.check}</span><span class="q">${fmtQty(scale(it.q), it.u)}</span><div class="main"><div class="ttl">${it.n}</div></div></button>`; }).join("")}
     </div></div>`).join("")}
     <div class="sect"><div class="sect-h"><span>Étapes</span></div><div class="group">
-      ${r.steps.map((s, i) => `<div class="row" style="--inset:54px"><span class="num">${i + 1}</span><div class="main"><div class="ttl">${s.title}</div>${s.robot ? `<div class="meta">${fmtTime(s.robot.time)} · ${s.robot.temp === "varoma" ? "Varoma" : s.robot.temp + " °C"} · vitesse ${s.robot.speed}${s.robot.reverse ? " · sens inverse" : ""}</div>` : `<div class="meta">à la main</div>`}</div></div>`).join("")}
+      ${r.steps.map((s, i) => `<div class="row" style="--inset:54px"><span class="num">${i + 1}</span><div class="main"><div class="ttl">${s.title}</div>${s.robot ? `<div class="meta">${fmtTime(s.robot.time)} · ${s.robot.temp === "varoma" ? "120 °C (vapeur)" : s.robot.temp + " °C"} · vitesse ${s.robot.speed}${s.robot.reverse ? " · sens inverse" : ""}</div>` : `<div class="meta">à la main</div>`}</div></div>`).join("")}
     </div></div>
   </div>
   <div class="bottom-cta"><button class="btn fill" data-act="cook">${ICON.play.replace('class="i"','class="i" style="fill:currentColor;stroke:none"')}${r.pdj ? "Commencer" : "Commencer la cuisson"}</button></div>`, r.title);
@@ -2801,7 +2804,7 @@ function renderCook(){
       : s.stove ? `<div class="handnote">🍳 Côté casserole</div>`
       : rb ? `<div class="robot">
           <div><b>${fmtTime(rb.time)}</b><span>temps</span></div>
-          <div><b>${rb.temp === "varoma" ? "Var." : rb.temp + "°"}</b><span>${rb.temp === "varoma" ? "Varoma" : "température"}</span></div>
+          <div><b>${rb.temp === "varoma" ? "120°" : rb.temp + "°"}</b><span>${rb.temp === "varoma" ? "vapeur" : "température"}</span></div>
           <div><b>${rb.speed}</b><span>vitesse</span></div>
         </div>
         ${rb.reverse ? `<span class="pill">${ICON.rev}Sens inverse</span>` : ""}${rb.temp === "varoma" ? `<span class="pill g">${ICON.steam}Cuisson vapeur</span>` : ""}`
