@@ -2799,9 +2799,9 @@ function renderCook(){
           <div><b>🍳</b><span>sur le feu</span></div>
         </div>
         <div class="timer">
-          <div class="tring"><svg viewBox="0 0 76 76"><circle class="bgc" cx="38" cy="38" r="33"/><circle class="fgc" id="sfg" cx="38" cy="38" r="33" stroke-dasharray="${RC}" stroke-dashoffset="${stoveT ? RC * (1 - Math.max(0, (stoveT.end - Date.now()) / 1000) / stoveT.total) : 0}"/></svg></div>
-          <div class="tclock" id="sclock">${stoveT ? fmtTime(Math.max(0, Math.round((stoveT.end - Date.now()) / 1000))) : fmtTime(s.stove.time)}</div>
-          <button class="tbtn" data-act="stovetimer" aria-label="Lancer le minuteur casserole">${ICON.play}</button>
+          <div class="tring"><svg viewBox="0 0 76 76"><circle class="bgc" cx="38" cy="38" r="33"/><circle class="fgc" id="sfg" cx="38" cy="38" r="33" stroke-dasharray="${RC}" stroke-dashoffset="${(t => t ? RC * (1 - stoveLeft(t) / t.total) : 0)(stoveTs[state.step])}"/></svg></div>
+          <div class="tclock ${stoveTs[state.step] && !stoveLeft(stoveTs[state.step]) ? "done" : ""}" id="sclock">${(t => t ? (stoveLeft(t) ? fmtTime(stoveLeft(t)) : "Terminé") : fmtTime(s.stove.time))(stoveTs[state.step])}</div>
+          <button class="tbtn ${stoveTs[state.step] && stoveLeft(stoveTs[state.step]) ? "run" : ""}" data-act="stovetimer" aria-label="${stoveTs[state.step] ? "Arrêter ce minuteur" : "Lancer le minuteur casserole"}">${stoveTs[state.step] ? (stoveLeft(stoveTs[state.step]) ? ICON.pause : ICON.reload.replace('class="i"','class="i" style="fill:none;stroke:currentColor;stroke-width:2.4"')) : ICON.play}</button>
         </div>
         <div class="handnote">Le minuteur casserole continue quand tu passes à l'étape suivante.</div>`
       : s.stove ? `<div class="handnote">🍳 Côté casserole</div>`
@@ -2825,7 +2825,7 @@ function renderCook(){
       <button class="btn fill" data-act="next">${state.step === n - 1 ? "Terminer" : "Suivant"}</button>
     </div>`;
   store.set("progress:" + r.id, state.step);
-  if (stoveT) stoveTick();
+  stoveTick();
 }
 
 /* répartition en boîtes : on pèse le plat, l'appli donne le poids par boîte */
@@ -2847,21 +2847,34 @@ function portionRes(p, i){
 }
 
 /* minuteur de la casserole : il continue quand on change d'étape */
-let stoveT = null;
-function stoveStart(total, label){
-  stoveStop();
-  stoveT = { end: Date.now() + total * 1000, total, label, iv: setInterval(stoveTick, 500) };
+/* minuteurs casserole/poêle : un par étape, indépendants les uns des autres */
+let stoveTs = {}, stoveIv = null;
+const stoveLeft = t => Math.max(0, Math.round((t.end - Date.now()) / 1000));
+function stoveStart(key, total, label){
+  stoveTs[key] = { end: Date.now() + total * 1000, total, label, rang: false };
+  if (!stoveIv) stoveIv = setInterval(stoveTick, 500);
   stoveTick();
 }
-function stoveStop(){ if (stoveT) clearInterval(stoveT.iv); stoveT = null; const p = $("stovepill"); if (p) p.classList.add("hidden"); }
+function stoveCancel(key){ delete stoveTs[key]; stoveTick(); }
+function stoveStop(){ stoveTs = {}; if (stoveIv) clearInterval(stoveIv); stoveIv = null; const p = $("stovepill"); if (p) p.classList.add("hidden"); }
 function stoveTick(){
-  if (!stoveT) return;
-  const left = Math.max(0, Math.round((stoveT.end - Date.now()) / 1000));
-  const p = $("stovepill");
-  if (p) { p.classList.remove("hidden"); p.innerHTML = `🍳 ${left ? fmtTime(left) : "Casserole prête"}<span>${esc(stoveT.label)}</span>`; p.classList.toggle("ring", !left); }
-  const c = $("sclock"); if (c) c.textContent = left ? fmtTime(left) : "Terminé";
-  const f = $("sfg"); if (f) f.style.strokeDashoffset = RC * (1 - left / stoveT.total);
-  if (!left) { clearInterval(stoveT.iv); stoveT.iv = null; if (!stoveT.rang) { stoveT.rang = true; beep(); toast("Casserole : temps écoulé"); } }
+  const keys = Object.keys(stoveTs), p = $("stovepill");
+  keys.forEach(k => { const t = stoveTs[k]; if (!stoveLeft(t) && !t.rang) { t.rang = true; beep(); toast((t.label ? t.label + " : " : "Casserole : ") + "temps écoulé"); } });
+  if (!keys.length) { if (stoveIv) clearInterval(stoveIv); stoveIv = null; if (p) p.classList.add("hidden"); return; }
+  // pastille en haut : le minuteur le plus proche de la fin (+ nombre d'autres en cours)
+  const running = keys.filter(k => stoveLeft(stoveTs[k])).sort((a, b) => stoveTs[a].end - stoveTs[b].end);
+  const ringing = keys.filter(k => !stoveLeft(stoveTs[k]));
+  if (p) {
+    p.classList.remove("hidden");
+    const first = ringing.length ? stoveTs[ringing[0]] : stoveTs[running[0]];
+    const extra = keys.length - 1;
+    p.innerHTML = `🍳 ${ringing.length ? "Prêt" : fmtTime(stoveLeft(first))}${extra ? ` +${extra}` : ""}<span>${esc(first.label)}</span>`;
+    p.classList.toggle("ring", ringing.length > 0);
+  }
+  const t = stoveTs[state.step], c = $("sclock"), f = $("sfg");
+  if (t && c) { const l = stoveLeft(t); c.textContent = l ? fmtTime(l) : "Terminé"; c.classList.toggle("done", !l); }
+  if (t && f) f.style.strokeDashoffset = RC * (1 - stoveLeft(t) / t.total);
+  if (!running.length && stoveIv) { clearInterval(stoveIv); stoveIv = null; }
 }
 
 function renderDone(){
@@ -2974,7 +2987,9 @@ document.addEventListener("click", async e => {
   if (act === "next") return setStep(state.step + 1, "next");
   if (act === "prev") return setStep(state.step - 1, "prev");
   if (act === "timer") return toggleTimer();
-  if (act === "stovetimer") { const st = state.recipe.steps[state.step]; stoveStart(st.stove.time, st.recipe.split(" · ")[0]); haptic(12); return; }
+  if (act === "stovetimer") { const st = state.recipe.steps[state.step], k = state.step;
+    if (stoveTs[k]) stoveCancel(k); else stoveStart(k, st.stove.time, st.title || (st.recipe || "").split(" · ")[0]);
+    haptic(12); return renderCook(); }
   if (act === "less" || act === "more") {
     const r = pageRecipe, v = Math.min(r.pdj ? 14 : 12, Math.max(1, detailMeals(r) + (act === "more" ? 1 : -1)));
     const m = menu.find(x => x.id === r.id);
