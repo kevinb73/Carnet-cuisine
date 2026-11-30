@@ -160,6 +160,9 @@ button.row:active,.row.tap:active{background:var(--fill)}
 .ing .q{font-variant-numeric:tabular-nums;font-weight:600;min-width:76px;color:var(--label)}
 .check{width:24px;height:24px;border-radius:50%;border:1.6px solid var(--label3);flex:none;display:flex;align-items:center;justify-content:center;transition:all .3s var(--spring)}
 .check svg.i{width:14px;height:14px;stroke:#fff;stroke-width:3;opacity:0;transform:scale(.4);transition:all .3s var(--spring)}
+.pmain{flex:1;display:flex;align-items:center;gap:12px;min-width:0;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left}
+.pbuy{flex:none;padding:6px 11px;border-radius:14px;background:var(--tint-soft);color:var(--tint);font-weight:600;font-size:14px;border:0}
+.pbuy.on{background:var(--bg3,rgba(120,120,128,.16));color:var(--label2)}
 .done .check{background:var(--green);border-color:var(--green)}
 .done .check svg.i{opacity:1;transform:none}
 .done .ttl,.done .q{color:var(--label3);text-decoration:line-through;text-decoration-color:var(--label3)}
@@ -2571,7 +2574,7 @@ function renderMenu(){
     </div>
     <div class="sect"><div class="group"><button class="row" data-act="onions"><div class="main"><div class="ttl">Oignons frais</div><div class="meta">${FRESH_ONION ? "Le robot les hache en 5 s. Désactive si tu achètes des oignons émincés surgelés." : "Recettes prévues pour des oignons émincés surgelés."}</div></div><span class="switch ${FRESH_ONION ? "on" : ""}"></span></button></div></div>
     <div class="sect"><div class="group"><button class="row" data-act="glass"><div class="main"><div class="ttl">Liquid Glass</div><div class="meta">Le nouveau style d'Apple, en essai</div></div><span class="switch ${document.body.classList.contains("lg") ? "on" : ""}"></span></button></div></div>
-    <p class="note" style="margin-top:28px;text-align:center">Version iPhone · 19/11</p>
+    <p class="note" style="margin-top:28px;text-align:center">Version iPhone · 30/11</p>
   </div>`;
   requestAnimationFrame(() => requestAnimationFrame(() => { const c = $("home").querySelector(".fgc"); if (c) c.style.strokeDashoffset = c.dataset.off; }));
 }
@@ -2621,7 +2624,7 @@ function renderCourses(){
   const keys = Object.keys(need).sort((a, b) => PRODUCTS[a].kw.localeCompare(PRODUCTS[b].kw, "fr"));
   // nouvelle sélection de plats = nouvelle liste : on oublie les cases cochées des courses précédentes
   const sig = menu.map(m => m.id).sort().join(",");
-  if (store.get("courses-sig", null) !== sig) { store.set("courses-sig", sig); store.set("courses-checked", []); if (cartState.status === "added" || cartState.status === "error") cartState.status = "idle"; }
+  if (store.get("courses-sig", null) !== sig) { store.set("courses-sig", sig); store.set("courses-checked", []); store.set("pantry-buy", []); if (cartState.status === "added" || cartState.status === "error") cartState.status = "idle"; }
   const checked = new Set(store.get("courses-checked", []));
   let total = 0;
   const rows = keys.map((k, i) => {
@@ -2635,6 +2638,11 @@ function renderCourses(){
         <div class="meta">${fmtNeed(need[k], PRODUCTS[k].unit)}${it ? ` · ${packs} × ${esc(it.title)}` : ""}</div></div>
       <span class="trail">${euro(price)}</span></button>`;
   }).join("");
+  const buy = new Set(store.get("pantry-buy", []));
+  const buyList = pantry.filter(n => buy.has(norm(n)));
+  const buyRows = buyList.map(n => { const k = "p:" + norm(n), done = checked.has(k); return `
+        <div class="row ${done ? "done" : ""}"><button class="pmain" data-pcheck="${esc(norm(n))}"><span class="check">${ICON.check}</span><div class="main"><div class="ttl">${esc(n.charAt(0).toUpperCase() + n.slice(1))}</div><div class="meta">Du placard · à racheter</div></div></button>
+        <button class="pbuy on" data-pbuy="${esc(norm(n))}" aria-label="Retirer des courses">Retirer</button></div>`; }).join("");
   const st = cartState.status;
   let action = "";
   if (!mcpNS) action = `<p class="note">Ouvre l'appli depuis Claude, connecté à ton compte, pour remplir ton panier Carrefour automatiquement.</p>`;
@@ -2656,7 +2664,7 @@ function renderCourses(){
     ${keys.length ? `
     <div class="sect" style="margin-top:16px">
       <div class="sect-h"><span>Produits</span><span style="text-transform:none">~${euro(total)}</span></div>
-      <div class="group ing">${rows}</div>
+      <div class="group ing">${rows}${buyRows}</div>
       <div class="sect-f">Touche une ligne pour la cocher.${lookup ? ` Produits choisis au Carrefour Chamnord le ${new Date(lookup.at).toLocaleDateString("fr-FR")}, au meilleur prix au kilo.` : ""}</div>
     </div>
     <div class="sect">
@@ -2666,9 +2674,10 @@ function renderCourses(){
     </div>
     <div class="sect">
       <div class="sect-h"><span>Placard</span></div>
-      <div class="group">${pantry.map(n => { const k = "p:" + norm(n), done = checked.has(k); return `
-        <button class="row ${done ? "done" : ""}" data-pcheck="${esc(norm(n))}"><span class="check">${ICON.check}</span><div class="main"><div class="ttl">${esc(n.charAt(0).toUpperCase() + n.slice(1))}</div></div></button>`; }).join("")}</div>
-      <div class="sect-f">À vérifier chez toi avant de commander.</div>
+      <div class="group">${pantry.filter(n => !buy.has(norm(n))).map(n => { const k = "p:" + norm(n), done = checked.has(k); return `
+        <div class="row ${done ? "done" : ""}"><button class="pmain" data-pcheck="${esc(norm(n))}"><span class="check">${ICON.check}</span><div class="main"><div class="ttl">${esc(n.charAt(0).toUpperCase() + n.slice(1))}</div></div></button>
+        <button class="pbuy" data-pbuy="${esc(norm(n))}" aria-label="Ajouter aux courses">＋ Courses</button></div>`; }).join("") || `<div class="row"><div class="main"><div class="meta" style="margin:0">Tout le placard est passé dans les courses.</div></div></div>`}</div>
+      <div class="sect-f">Coche ce que tu as déjà. Il te manque quelque chose ? Touche « ＋ Courses » pour l'ajouter à la liste.</div>
     </div>
     <div class="sect">
       <div class="sect-h"><span>Prix</span></div>
@@ -2963,9 +2972,15 @@ document.addEventListener("click", async e => {
     list.has(el.dataset.chk) ? list.delete(el.dataset.chk) : list.add(el.dataset.chk);
     store.set(key, [...list]); el.classList.toggle("done"); haptic(); return;
   }
+  if ((el = q("[data-pbuy]"))) {
+    const n = el.dataset.pbuy, buy = new Set(store.get("pantry-buy", [])), added = !buy.has(n);
+    added ? buy.add(n) : buy.delete(n); store.set("pantry-buy", [...buy]);
+    const set = new Set(store.get("courses-checked", [])); set.delete("p:" + n); store.set("courses-checked", [...set]);
+    haptic(); renderCourses(); toast(added ? "Ajouté aux courses" : "Remis au placard"); return;
+  }
   if ((el = q("[data-ccheck],[data-pcheck]"))) {
     const key = el.dataset.ccheck || "p:" + el.dataset.pcheck, set = new Set(store.get("courses-checked", []));
-    set.has(key) ? set.delete(key) : set.add(key); store.set("courses-checked", [...set]); el.classList.toggle("done"); haptic(); return;
+    set.has(key) ? set.delete(key) : set.add(key); store.set("courses-checked", [...set]); (el.dataset.pcheck ? el.closest(".row") : el).classList.toggle("done"); haptic(); return;
   }
   if (!(el = q("[data-act]"))) return;
   const act = el.dataset.act;
@@ -3000,7 +3015,8 @@ document.addEventListener("click", async e => {
     const { need, pantry } = shoppingList();
     const lines = Object.keys(need).sort((a, b) => PRODUCTS[a].kw.localeCompare(PRODUCTS[b].kw, "fr"))
       .map(k => "- " + PRODUCTS[k].kw.replace(/ surgelés?| boîte| morceaux| léger| doux/g, "") + " : " + fmtNeed(need[k], PRODUCTS[k].unit));
-    const txt = "Courses de la semaine\n" + lines.join("\n") + (pantry.length ? "\n\nPlacard à vérifier\n" + pantry.map(p => "- " + p).join("\n") : "");
+    const buy = new Set(store.get("pantry-buy", [])), extra = pantry.filter(p => buy.has(norm(p))), rest = pantry.filter(p => !buy.has(norm(p)));
+    const txt = "Courses de la semaine\n" + lines.concat(extra.map(p => "- " + p)).join("\n") + (rest.length ? "\n\nPlacard à vérifier\n" + rest.map(p => "- " + p).join("\n") : "");
     try { await navigator.clipboard.writeText(txt); toast("Liste copiée"); }
     catch(e) { if (navigator.share) navigator.share({ text: txt }).catch(() => {}); else toast("Copie impossible"); }
     return;
