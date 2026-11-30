@@ -2024,6 +2024,19 @@ async function refreshPrices(){
    ===================================================================== */
 const COVERED = /poulet|dinde|porc|merguez|hach|riz|semoule|p[aâ]tes|spaghetti|penne|orzo|pulpe|tomate|haricots|pois chiches|lentilles|oignon|poivron|pommes? de terre|courgette|carotte|champignon|[eé]pinard|chou|petits pois|ma[iï]s|fromage blanc|coco|cr[eè]me|olive|parmesan|emmental|brocoli|chorizo|patate|saucisse|allumette|ananas|cacahu|^eau|bouillon bouillant/i;
 const PDJ_COVERED = /avoine|[oœ]e?ufs?|banane|fruits rouges|pain|dinde|^eau|tortilla|fromage light|cacahu|compote|farine|chocolat|pomme|concombre|[eé]pinard|emmental|parmesan|haricots|ma[iï]s|pulpe|poivron|tomates cerises/i;
+/* prix moyen estimé d'un paquet en drive (marque distributeur), pour les ingrédients du placard à racheter */
+const PANTRY_PRICE = [
+  [/cube/i, 1.40, "boîte"], [/huile/i, 2.20, "1 L"], [/sel/i, 1.50, "poivre moulu"],
+  [/^ail$/i, 1.20, "filet"], [/gingembre$/i, 0.80, "racine"], [/citron vert/i, 0.50, "pièce"], [/citrons?$/i, 0.45, "pièce"],
+  [/coriandre|persil|menthe|basilic$|herbes$/i, 1.00, "bouquet"], [/piment frais|^piment$/i, 0.50, "pièce"],
+  [/ketchup/i, 1.50, "flacon"], [/miel/i, 3.50, "pot"], [/lait/i, 0.95, "1 L"], [/ma[iï]zena/i, 1.80, "boîte"],
+  [/moutarde à l'ancienne/i, 1.50, "pot"], [/moutarde/i, 1.00, "pot"], [/[oœ]e?ufs?/i, 1.90, "boîte de 6"],
+  [/curry vert/i, 2.50, "pot"], [/pesto/i, 1.80, "pot"], [/raisins secs/i, 1.50, "sachet"], [/abricots/i, 2.80, "sachet"],
+  [/huître/i, 2.50, "flacon"], [/soja/i, 1.80, "flacon"], [/sucre$/i, 1.30, "1 kg"], [/vinaigre de cidre/i, 1.20, "bouteille"],
+  [/vinaigre/i, 0.80, "bouteille"], [/harissa/i, 1.30, "tube"], [/cacao/i, 2.50, "boîte"],
+  [/./, 1.60, "pot d'épices"]   // cumin, curry, paprika, origan, thym, laurier, muscade, cannelle…
+];
+const pantryPrice = n => { const e = PANTRY_PRICE.find(([re]) => re.test(n)); return { price: e[1], pack: e[2] }; };
 function shoppingList(){
   const need = {};            // produit -> kg (ou L)
   const pantry = new Map();   // petits ingrédients à vérifier
@@ -2035,7 +2048,7 @@ function shoppingList(){
       if (/cube/i.test(it.n)) pantry.set("cubes de bouillon", "cubes de bouillon");
       if (COVERED.test(it.n) || (r.pdj && PDJ_COVERED.test(it.n))) continue;
       it.n.replace(/\(.*?\)/g, "").split(/\+|,| ou | et /).forEach(part => {
-        let name = part.replace(/^\s*[\d½¼¾]+\s*/, "").replace(/^(c\. à (café|soupe) d[e']\s*|pincée d[e']\s*|bouquet d[e']\s*|trait d[e']\s*)/i, "").trim();
+        let name = part.replace(/^\s*[\d½¼¾]+\s*/, "").replace(/^(c\. à (café|soupe)\s*(d[e']\s*)?|pincée d[e']\s*|bouquet d[e']\s*|trait d[e']\s*|(ml|cl|g) d[e']\s*)/i, "").trim();
         if (!name || /^eau$/i.test(name)) return;
         if (/^(sel|poivre)$/i.test(name)) name = "sel & poivre";
         if (/gousses? d'ail/i.test(name)) name = "ail";
@@ -2640,8 +2653,8 @@ function renderCourses(){
   }).join("");
   const buy = new Set(store.get("pantry-buy", []));
   const buyList = pantry.filter(n => buy.has(norm(n)));
-  const buyRows = buyList.map(n => { const k = "p:" + norm(n), done = checked.has(k); return `
-        <div class="row ${done ? "done" : ""}"><button class="pmain" data-pcheck="${esc(norm(n))}"><span class="check">${ICON.check}</span><div class="main"><div class="ttl">${esc(n.charAt(0).toUpperCase() + n.slice(1))}</div><div class="meta">Du placard · à racheter</div></div></button>
+  const buyRows = buyList.map(n => { const k = "p:" + norm(n), done = checked.has(k), pp = pantryPrice(n); total += pp.price; return `
+        <div class="row ${done ? "done" : ""}"><button class="pmain" data-pcheck="${esc(norm(n))}"><span class="check">${ICON.check}</span><div class="main"><div class="ttl">${esc(n.charAt(0).toUpperCase() + n.slice(1))}</div><div class="meta">Du placard · ${pp.pack} · ~${euro(pp.price)}</div></div></button>
         <button class="pbuy on" data-pbuy="${esc(norm(n))}" aria-label="Retirer des courses">Retirer</button></div>`; }).join("");
   const st = cartState.status;
   let action = "";
