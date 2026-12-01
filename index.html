@@ -4019,6 +4019,12 @@ document.addEventListener("click", async e => {
   if (act === "addcheat") { rkind = "cheat"; store.set("rkind", rkind); if (pageKind) popPage(); return switchTab("recettes"); }
   if (act === "addpdj") { rkind = "pdj"; store.set("rkind", rkind); if (pageKind) popPage(); return switchTab("recettes"); }
   if (act === "cookplan") return openCook(buildPlan(), true);
+  if (act === "cook" && (pageRecipe || state.recipe).cheat) {   // plaisir : cuisiné tel quel, hors plan de batch
+    const r = pageRecipe || state.recipe, n = detailMeals(r);
+    const p = { id: "plan-" + r.id, title: r.title, doneText: "Bon appétit !",
+      steps: r.steps.map(st => Object.assign({}, st, { recipe: n > 1 ? `${r.title} · ${n} portions, tout ×${n}` : r.title, src: r.id, factor: n / r.base, run: r.id + "#cheat" })) };
+    return openCook(p, true);
+  }
   if (act === "cook" && (pageRecipe || state.recipe).pdj) {
     const r = pageRecipe || state.recipe, n = r.batch ? detailMeals(r) : 1;
     const p = { id: "plan-" + r.id, title: r.title, doneText: r.batch ? `${plural(n, "matin")} prêts.` : "Bon appétit.",
