@@ -1843,8 +1843,660 @@ const BREAKFASTS = [
       ST("Cuire", "Poêle antiadhésive à feu moyen, sans matière grasse : petites louches, 2 minutes par face.", null, "Fais-les petits (8 cm) : les grands se cassent quand on les retourne.", 240),
       ST("Servir", "Avec <b>le fromage blanc</b> et <b>la cannelle</b>.") ]),
 ];
-const ALL = RECIPES.concat(BREAKFASTS);
+
+/* ---------- PLAISIRS : cheat meals du week-end ----------
+   Pour 1 personne. k = produit de la liste de courses (kg = poids quand la quantité n'est pas en grammes).
+   Repère : plat 550 à 850 kcal, dessert 300 à 400 kcal. Au fast-food, ton menu habituel fait 2 000 à 2 500 kcal. */
+const CI = (q, u, n, k, kg) => Object.assign({ q, u, n }, k ? { k } : {}, kg != null ? { kg } : {});
+const CS = (title, text, timer, tip, robot, where) => Object.assign({ title, text, robot: robot || null }, timer ? { timer } : {}, tip ? { tip } : {}, where ? { where } : {});
+const C = (id, e, title, tags, blurb, kcal, protein, minutes, extra, ingredients, steps) =>
+  ({ id, e, title, tags, blurb, kcal, protein, minutes, extra, ingredients, steps, cheat: true, base: 1, maxPerBowl: 99 });
+const FOUR = "four", POELE = "poêle";
+/* frites au four, réutilisées par plusieurs recettes */
+const FRITES = (g) => CI(g, "g", "frites au four surgelées", "fritesfour");
+const FRITES_STEP = (g) => CS("Frites au four", `Four à <b>220 °C</b>. Étale <b>${g} g de frites</b> en une seule couche sur une plaque avec du papier cuisson. Enfourne pendant que tu prépares la suite, retourne à mi-cuisson.`, 20*60, "Une seule couche, sinon elles cuisent à la vapeur et restent molles.", null, FOUR);
+const PATE_PIZZA = [ CI(125, "g", "farine", "farine"), CI(0.5, "", "sachet de levure boulangère"), CI(75, "ml", "eau tiède"), CI(1, "c. à café", "huile d'olive"), CI(1, "pincée", "sel") ];
+const PATE_STEPS = [
+  CS("Pâte", "Mets <b>la farine</b>, <b>la levure</b>, <b>l'eau tiède</b>, <b>l'huile</b> et <b>le sel</b> dans le bol.", null,
+    "Si ton robot a le mode pétrissage (l'icône épi), utilise-le 2 minutes à la place.", { temp: 0, speed: 4, time: 2*60, reverse: false }),
+  CS("Laisser lever", "Forme une boule, pose-la dans un saladier fariné, couvre d'un torchon. Laisse lever dans un endroit tiède.", 45*60,
+    "Pressé ? Une pâte à pizza fine du rayon frais marche aussi (environ +100 kcal)."),
+  CS("Étaler", "Four à <b>250 °C</b> (le plus chaud possible). Étale la pâte très finement sur une plaque avec du papier cuisson, environ 30 cm.", null, null, null, FOUR),
+];
+
+const CHEATS = [
+  /* ===== BURGERS ===== */
+  C("ch-bigmac", "🍔", "Le Big Mac maison", ["Burgers"],
+    "Double steak, sauce Big Mac maison, cheddar, oignons et cornichons, avec ses frites. Le goût du vrai, plus léger que le menu du drive.",
+    770, 51, 30, 0.6,
+    [ { group: "Burger", items: [
+        CI(1, "", "pain burger + 1 talon de pain burger (étage du milieu)", "painburger", 0.11),
+        CI(140, "g", "viande hachée 5 % MG (2 steaks fins de 70 g)", "boeuf5"),
+        CI(1, "", "tranche de cheddar", "cheddar", 0.02),
+        CI(2, "", "feuilles de salade iceberg émincées", "salade", 0.03),
+        CI(1, "c. à soupe", "oignon frais très finement haché"),
+        CI(3, "", "rondelles de cornichon") ]},
+      { group: "Sauce Big Mac", items: [
+        CI(30, "g", "fromage blanc 0 %", "fromageblanc"),
+        CI(1, "c. à café", "mayonnaise allégée + 1 c. à café de ketchup + ½ c. à café de moutarde"),
+        CI(1, "", "cornichon haché + 1 pincée de paprika") ]},
+      { group: "À côté", items: [ FRITES(120) ]} ],
+    [ FRITES_STEP(120),
+      CS("Sauce", "Mélange <b>le fromage blanc</b>, <b>la mayonnaise</b>, <b>le ketchup</b>, <b>la moutarde</b>, <b>le cornichon haché</b> et <b>le paprika</b>. Garde au frais."),
+      CS("Steaks fins", "Forme 2 boules de 70 g et écrase-les en galettes très fines, plus larges que le pain. Sel, poivre."),
+      CS("Cuire", "Poêle très chaude sans matière grasse : <b>2 min par face</b>. Pose <b>le cheddar</b> sur un des steaks la dernière minute.", 4*60, null, null, POELE),
+      CS("Monter", "Toaste les pains 1 min à la poêle. De bas en haut : pain, sauce, salade, oignon, steak au cheddar, <b>talon du milieu</b>, sauce, salade, cornichons, steak, chapeau. Sers avec les frites.") ]),
+
+  C("ch-whopper", "🍔", "Le Whopper cheese maison", ["Burgers"],
+    "Un grand steak grillé épais, cheddar, crudités fraîches, ketchup-mayo. Le burger du King, sans le flame-grill mais avec la croûte.",
+    720, 48, 30, 0.5,
+    [ { group: "Burger", items: [
+        CI(1, "", "pain burger (aux graines si possible)", "painburger", 0.075),
+        CI(150, "g", "viande hachée 5 % MG", "boeuf5"),
+        CI(1, "", "tranche de cheddar", "cheddar", 0.02),
+        CI(2, "", "feuilles de salade + 2 rondelles de tomate", "tomates", 0.04),
+        CI(3, "", "rondelles d'oignon frais + 3 rondelles de cornichon"),
+        CI(1, "c. à soupe", "ketchup + 1 c. à soupe de mayonnaise allégée") ]},
+      { group: "À côté", items: [ FRITES(120) ]} ],
+    [ FRITES_STEP(120),
+      CS("Steak", "Forme un grand steak de 150 g, un peu plus large que le pain, creuse le centre avec le pouce. Sel, poivre."),
+      CS("Griller", "Poêle (ou poêle-grill) très chaude, sans matière grasse : <b>3 min par face</b>. <b>Le cheddar</b> la dernière minute, couvercle.", 6*60,
+        "Pour le goût grillé : laisse-le bien colorer sans le bouger, et ajoute une pincée de paprika fumé sur la viande.", null, POELE),
+      CS("Monter", "Pain toasté. De bas en haut : mayonnaise, steak, ketchup, cornichons, oignon, tomate, salade, mayonnaise, chapeau.") ]),
+
+  C("ch-double-bacon", "🥓", "Double cheese bacon", ["Burgers"],
+    "Deux steaks, deux tranches de cheddar, du vrai bacon croustillant, ketchup-moutarde. Pour les jours où il faut du lourd.",
+    790, 58, 25, 0.4,
+    [ { group: "Burger", items: [
+        CI(1, "", "pain burger", "painburger", 0.075),
+        CI(150, "g", "viande hachée 5 % MG (2 steaks de 75 g)", "boeuf5"),
+        CI(2, "", "tranches de cheddar", "cheddar", 0.04),
+        CI(2, "", "tranches de bacon", "bacon", 0.03),
+        CI(1, "c. à soupe", "ketchup + 1 c. à café de moutarde"),
+        CI(1, "c. à soupe", "oignons émincés surgelés", "oignons", 0.02) ]},
+      { group: "À côté", items: [ FRITES(120) ]} ],
+    [ FRITES_STEP(120),
+      CS("Bacon", "Poêle chaude sans matière grasse : <b>le bacon</b> jusqu'à ce qu'il soit croustillant. Réserve sur du papier absorbant.", 4*60, null, null, POELE),
+      CS("Steaks", "2 steaks fins de 75 g. Même poêle avec <b>les oignons</b> : <b>2 min par face</b>, <b>1 tranche de cheddar</b> sur chaque steak la dernière minute.", 4*60, null, null, POELE),
+      CS("Monter", "Pain toasté, ketchup-moutarde, steak, steak, bacon, oignons. Sers avec les frites.") ]),
+
+  C("ch-mcchicken", "🐔", "Chicken burger croustillant", ["Burgers","Poulet"],
+    "Poulet pané aux corn flakes, cuit au four, salade et mayo. Le croustillant du McChicken sans le bain de friture.",
+    730, 48, 35, 0.4,
+    [ { group: "Poulet pané", items: [
+        CI(140, "g", "filet de poulet", "poulet"),
+        CI(20, "g", "corn flakes nature écrasés", "cornflakes"),
+        CI(1, "", "œuf battu (tu n'en utiliseras que la moitié)", "oeufs", 0.03),
+        CI(1, "pincée", "paprika + sel + poivre"),
+        CI(1, "c. à café", "huile") ]},
+      { group: "Burger", items: [
+        CI(1, "", "pain burger", "painburger", 0.075),
+        CI(2, "", "feuilles de salade iceberg émincées", "salade", 0.03),
+        CI(1, "c. à soupe", "mayonnaise allégée") ]},
+      { group: "À côté", items: [ FRITES(120) ]} ],
+    [ FRITES_STEP(120),
+      CS("Paner", "Aplatis <b>le poulet</b> à 1,5 cm. Passe-le dans <b>l'œuf battu</b>, puis dans <b>les corn flakes</b> mélangés au paprika et au sel. Appuie bien."),
+      CS("Cuire", "Sur la plaque à côté des frites, arrosé de <b>l'huile</b> : <b>18 min</b> à 220 °C, retourne à mi-cuisson.", 18*60, "Il doit être blanc à cœur. Un doute ? Coupe-le au plus épais.", null, FOUR),
+      CS("Monter", "Pain toasté, mayonnaise, beaucoup de salade, poulet. Sers avec les frites.") ]),
+
+  C("ch-raclette-burger", "🧀", "Burger raclette savoyard", ["Burgers"],
+    "Steak épais, raclette fondue qui coule, oignons confits, avec des potatoes. Le burger de la montagne.",
+    800, 54, 40, 0.3,
+    [ { group: "Burger", items: [
+        CI(1, "", "pain burger", "painburger", 0.075),
+        CI(150, "g", "viande hachée 5 % MG", "boeuf5"),
+        CI(2, "", "tranches de fromage à raclette", "raclette", 0.05),
+        CI(60, "g", "oignons émincés surgelés", "oignons"),
+        CI(1, "c. à café", "huile + 1 c. à café de miel"),
+        CI(1, "", "feuille de salade", "salade", 0.015) ]},
+      { group: "Potatoes", items: [
+        CI(150, "g", "pommes de terre en quartiers", "pdt"),
+        CI(1, "c. à café", "huile + paprika + sel") ]} ],
+    [ CS("Potatoes", "Four à <b>220 °C</b>. Mélange <b>les quartiers de pommes de terre</b> avec <b>l'huile</b>, le paprika et le sel, étale-les sur une plaque.", 30*60, "Retourne-les à mi-cuisson.", null, FOUR),
+      CS("Oignons confits", "Poêle à feu moyen : <b>les oignons</b> avec <b>l'huile</b>, 8 min, puis <b>le miel</b> 1 min. Réserve.", 9*60, null, null, POELE),
+      CS("Steak", "Steak de 150 g creusé au centre, même poêle : <b>3 min par face</b>. Pose <b>la raclette</b> dessus et couvre 1 min pour qu'elle coule.", 7*60, null, null, POELE),
+      CS("Monter", "Pain toasté, salade, steak à la raclette, oignons confits. Sers avec les potatoes.") ]),
+
+  C("ch-bigtasty", "🍔", "Big Tasty maison", ["Burgers"],
+    "Le grand steak, trois tranches d'emmental, tomate, oignons et la fameuse sauce fumée. Gros format, calories tenues.",
+    730, 55, 30, 0.5,
+    [ { group: "Burger", items: [
+        CI(1, "", "pain burger", "painburger", 0.075),
+        CI(150, "g", "viande hachée 5 % MG", "boeuf5"),
+        CI(30, "g", "emmental en tranches (2 à 3 tranches)", "emmental"),
+        CI(2, "", "feuilles de salade + 2 rondelles de tomate", "tomates", 0.04),
+        CI(3, "", "rondelles d'oignon frais") ]},
+      { group: "Sauce Tasty", items: [
+        CI(30, "g", "fromage blanc 0 %", "fromageblanc"),
+        CI(1, "c. à café", "mayonnaise allégée + 1 c. à café de ketchup + ½ c. à café de moutarde"),
+        CI(1, "pincée", "paprika fumé") ]},
+      { group: "À côté", items: [ FRITES(120) ]} ],
+    [ FRITES_STEP(120),
+      CS("Sauce", "Mélange <b>le fromage blanc</b>, <b>la mayonnaise</b>, <b>le ketchup</b>, <b>la moutarde</b> et <b>le paprika fumé</b>."),
+      CS("Steak", "Steak large de 150 g, poêle très chaude : <b>3 min par face</b>, <b>l'emmental</b> dessus la dernière minute, couvercle.", 6*60, null, null, POELE),
+      CS("Monter", "Pain toasté, sauce, salade, tomate, oignon, steak à l'emmental, sauce, chapeau. Avec les frites.") ]),
+
+  /* ===== POULET & SNACKS ===== */
+  C("ch-nuggets", "🍗", "Nuggets croustillants & sauce barbecue", ["Poulet","Snacks"],
+    "Neuf nuggets panés aux corn flakes, cuits au four, avec frites et sauce barbecue. Comme la boîte de 9, en mieux.",
+    690, 52, 35, 0.4,
+    [ { group: "Nuggets", items: [
+        CI(180, "g", "filet de poulet en 9 morceaux", "poulet"),
+        CI(30, "g", "corn flakes nature écrasés", "cornflakes"),
+        CI(1, "", "œuf battu", "oeufs", 0.05),
+        CI(1, "c. à café", "huile + paprika + ail en poudre + sel") ]},
+      { group: "À côté", items: [ FRITES(150), CI(2, "c. à soupe", "sauce barbecue") ]} ],
+    [ FRITES_STEP(150),
+      CS("Paner", "Passe <b>les morceaux de poulet</b> dans <b>l'œuf</b>, puis dans <b>les corn flakes</b> mélangés aux épices."),
+      CS("Cuire", "Sur une plaque avec du papier cuisson, un filet d'<b>huile</b> dessus : <b>15 min</b> à 220 °C, retourne à mi-cuisson.", 15*60, null, null, FOUR),
+      CS("Servir", "Avec les frites et <b>la sauce barbecue</b>.") ]),
+
+  C("ch-tenders", "🌶️", "Tenders épicés façon KFC & coleslaw", ["Poulet","Snacks"],
+    "Aiguillettes panées piquantes, coleslaw crémeux et frites. Le bucket, version raisonnable.",
+    690, 58, 35, 0.4,
+    [ { group: "Tenders", items: [
+        CI(200, "g", "filet de poulet en lanières", "poulet"),
+        CI(30, "g", "corn flakes nature écrasés", "cornflakes"),
+        CI(1, "", "œuf battu", "oeufs", 0.05),
+        CI(1, "c. à café", "paprika + piment de Cayenne + ail en poudre + sel"),
+        CI(1, "c. à café", "huile") ]},
+      { group: "Coleslaw", items: [
+        CI(80, "g", "carottes râpées", "carottes"),
+        CI(30, "g", "fromage blanc 0 %", "fromageblanc"),
+        CI(1, "c. à café", "mayonnaise allégée + 1 c. à café de vinaigre") ]},
+      { group: "À côté", items: [ FRITES(120) ]} ],
+    [ FRITES_STEP(120),
+      CS("Paner", "Passe <b>les lanières de poulet</b> dans <b>l'œuf</b>, puis dans <b>les corn flakes</b> mélangés aux épices."),
+      CS("Cuire", "Plaque avec papier cuisson, filet d'<b>huile</b> : <b>15 min</b> à 220 °C, retourne à mi-cuisson.", 15*60, null, null, FOUR),
+      CS("Coleslaw", "Mélange <b>les carottes râpées</b>, <b>le fromage blanc</b>, <b>la mayonnaise</b>, <b>le vinaigre</b> et une pincée de sel."),
+      CS("Servir", "Tenders, frites et coleslaw dans la même assiette.") ]),
+
+  C("ch-pilons", "🍗", "Pilons laqués miel-soja & riz", ["Poulet","Asiatique"],
+    "Pilons sans peau caramélisés au four dans une sauce miel, soja et ail. On mange avec les doigts.",
+    550, 46, 50, 0.4,
+    [ { group: "Pilons", items: [
+        CI(3, "", "pilons de poulet sans la peau (300 g)", "pilons", 0.3),
+        CI(1, "c. à soupe", "miel + 1 c. à soupe de sauce soja"),
+        CI(1, "", "gousse d'ail écrasée + 1 c. à café de ketchup") ]},
+      { group: "À côté", items: [ CI(60, "g", "riz basmati", "basmati") ]} ],
+    [ CS("Mariner", "Retire la peau <b>des pilons</b>, entaille-les. Mélange <b>le miel</b>, <b>la sauce soja</b>, <b>l'ail</b> et <b>le ketchup</b>, enrobe les pilons."),
+      CS("Cuire", "Four à <b>200 °C</b>, plat à four : <b>40 min</b>. Arrose-les avec la sauce du plat 2 ou 3 fois.", 40*60, "Ils sont cuits quand le jus qui sort est clair et que la viande se détache de l'os.", null, FOUR),
+      CS("Riz", "Pendant ce temps, cuis <b>le riz</b> dans une casserole d'eau salée, 11 min.", 11*60) ]),
+
+  C("ch-cheese-fries", "🍟", "Frites cheddar & bacon", ["Snacks"],
+    "Une vraie barquette de frites nappées de sauce cheddar maison et de bacon croustillant. À manger seul ou à côté d'un burger léger.",
+    530, 23, 25, 0.2,
+    [ { group: "Frites", items: [ FRITES(200) ]},
+      { group: "Sauce cheddar", items: [
+        CI(2, "", "tranches de cheddar", "cheddar", 0.04),
+        CI(50, "ml", "lait demi-écrémé"),
+        CI(1, "c. à café", "maïzena") ]},
+      { group: "Topping", items: [
+        CI(2, "", "tranches de bacon", "bacon", 0.03),
+        CI(1, "c. à café", "ciboulette ou oignon vert") ]} ],
+    [ FRITES_STEP(200),
+      CS("Bacon", "Poêle chaude sans matière grasse : <b>le bacon</b> croustillant, puis coupe-le en petits morceaux.", 4*60, null, null, POELE),
+      CS("Sauce cheddar", "Petite casserole à feu doux : délaie <b>la maïzena</b> dans <b>le lait</b>, ajoute <b>le cheddar</b> en morceaux, remue jusqu'à ce que ce soit lisse.", 3*60),
+      CS("Servir", "Frites dans une assiette, sauce cheddar dessus, bacon et ciboulette.") ]),
+
+  C("ch-hotdog", "🌭", "Hot-dogs New York", ["Snacks"],
+    "Deux hot-dogs, saucisses grillées, oignons croustillants, ketchup, moutarde, avec des frites. Le stand de rue à la maison.",
+    740, 25, 20, 0.5,
+    [ { group: "Hot-dogs", items: [
+        CI(2, "", "pains à hot-dog", "painhotdog", 0.1),
+        CI(2, "", "saucisses de Strasbourg", "strasbourg", 0.08),
+        CI(1, "c. à soupe", "oignons frits croustillants"),
+        CI(1, "c. à soupe", "ketchup + 1 c. à soupe de moutarde") ]},
+      { group: "À côté", items: [ FRITES(120) ]} ],
+    [ FRITES_STEP(120),
+      CS("Saucisses", "Poêle à feu moyen : <b>les saucisses</b>, en les roulant, jusqu'à ce qu'elles soient dorées.", 5*60, null, null, POELE),
+      CS("Pains", "Réchauffe <b>les pains</b> 3 min dans le four avec les frites."),
+      CS("Monter", "Saucisse dans le pain, ketchup, moutarde, <b>oignons frits</b>. Avec les frites.") ]),
+
+  C("ch-croque", "🥪", "Croque-monsieur gratinés & salade", ["Snacks"],
+    "Deux croques bien gratinés avec une béchamel maison légère. Le réconfort du dimanche soir.",
+    580, 38, 25, 0.2,
+    [ { group: "Croques", items: [
+        CI(4, "", "tranches de pain de mie complet", "painmie", 0.1),
+        CI(2, "", "tranches de jambon blanc (ou blanc de dinde)", "jambon", 0.08),
+        CI(40, "g", "emmental râpé", "emmental") ]},
+      { group: "Béchamel express", items: [
+        CI(100, "ml", "lait demi-écrémé"),
+        CI(10, "g", "maïzena + 1 pincée de muscade") ]},
+      { group: "À côté", items: [ CI(2, "", "poignées de salade", "salade", 0.05) ]} ],
+    [ CS("Béchamel", "Casserole à feu moyen : <b>le lait</b> et <b>la maïzena</b>, sel, poivre, muscade. Remue sans arrêt jusqu'à ce que ça épaississe.", 3*60),
+      CS("Monter", "Four à <b>220 °C</b>. Sur 2 tranches de pain : béchamel, <b>jambon</b>, un peu d'<b>emmental</b>, puis la 2e tranche. Dessus : béchamel et le reste de l'emmental.", null, null, null, FOUR),
+      CS("Gratiner", "Au four sur une plaque : <b>10 min</b>, jusqu'à ce que le dessus soit doré.", 10*60, "Les 2 dernières minutes en mode grill pour un dessus bien croustillant.", null, FOUR),
+      CS("Servir", "Avec <b>la salade</b>.") ]),
+
+  C("ch-kebab", "🥙", "Kebab poulet sauce blanche", ["Poulet","Snacks"],
+    "Poulet épicé grillé, pain pita, crudités, sauce blanche à l'ail, avec des frites. Le grec du coin, version maîtrisée.",
+    740, 54, 30, 0.4,
+    [ { group: "Viande", items: [
+        CI(180, "g", "filet de poulet en fines lanières", "poulet"),
+        CI(1, "c. à café", "huile + cumin + paprika + curry + ail en poudre + sel") ]},
+      { group: "Sauce blanche", items: [
+        CI(60, "g", "fromage blanc 0 %", "fromageblanc"),
+        CI(1, "c. à café", "mayonnaise allégée + ½ gousse d'ail râpée + jus de citron") ]},
+      { group: "Pain & garniture", items: [
+        CI(1, "", "grand pain pita", "pita", 0.09),
+        CI(2, "", "poignées de salade + ½ tomate + oignon frais", "tomates", 0.06) ]},
+      { group: "À côté", items: [ FRITES(120) ]} ],
+    [ FRITES_STEP(120),
+      CS("Mariner", "Mélange <b>le poulet</b> avec <b>l'huile</b> et toutes les épices."),
+      CS("Sauce blanche", "Mélange <b>le fromage blanc</b>, <b>la mayonnaise</b>, <b>l'ail</b>, un trait de citron, sel, poivre."),
+      CS("Griller", "Poêle très chaude : <b>le poulet</b> 6 à 7 min, en remuant, jusqu'à ce qu'il soit bien doré.", 7*60, null, null, POELE),
+      CS("Monter", "Réchauffe <b>le pain</b> 1 min à la poêle, ouvre-le : sauce, salade, tomate, oignon, poulet, encore de la sauce. Quelques frites dedans si tu veux.") ]),
+
+  C("ch-tacos-xl", "🌯", "French tacos XL gratiné", ["Mexicain","Snacks"],
+    "Le gros tacos du snack : viande hachée, frites, sauce fromagère qui coule, gratiné au fromage. Celui-là, il cale.",
+    850, 58, 35, 0.3,
+    [ { group: "Garniture", items: [
+        FRITES(120),
+        CI(150, "g", "viande hachée 5 % MG", "boeuf5"),
+        CI(1, "c. à café", "cumin + paprika + sel") ]},
+      { group: "Sauce fromagère", items: [
+        CI(2, "", "tranches de cheddar", "cheddar", 0.04),
+        CI(40, "ml", "lait demi-écrémé") ]},
+      { group: "Montage", items: [
+        CI(1, "", "grande tortilla (30 cm)", "tortillas", 0.08),
+        CI(20, "g", "emmental râpé", "emmental") ]} ],
+    [ FRITES_STEP(120),
+      CS("Viande", "Poêle chaude sans matière grasse : <b>la viande</b> avec <b>le cumin</b>, <b>le paprika</b> et le sel, 6 min en l'émiettant.", 6*60, null, null, POELE),
+      CS("Sauce", "Petite casserole à feu doux : <b>le cheddar</b> en morceaux dans <b>le lait</b>, remue jusqu'à ce que ce soit lisse.", 3*60),
+      CS("Monter", "Au centre de <b>la tortilla</b> : la moitié de la sauce, la viande, les frites, le reste de la sauce. Replie les 4 bords en rectangle."),
+      CS("Gratiner", "Poêle sèche, côté pliure en dessous, <b>3 min par face</b> en appuyant. Parsème <b>l'emmental</b> dessus et passe 3 min sous le grill du four.", 9*60, null, null, POELE) ]),
+
+  C("ch-burrito", "🌯", "Burrito géant bœuf-haricots", ["Mexicain"],
+    "Bœuf épicé, haricots rouges, riz, cheddar fondu et crème. Le format Chipotle, en un peu plus raisonnable.",
+    720, 46, 30, 0.4,
+    [ { group: "Garniture", items: [
+        CI(30, "g", "riz", "riz"),
+        CI(120, "g", "viande hachée 5 % MG", "boeuf5"),
+        CI(80, "g", "haricots rouges égouttés", "hrouges"),
+        CI(1, "c. à café", "cumin + paprika + piment + sel"),
+        CI(25, "g", "cheddar râpé (ou 1 tranche)", "cheddar"),
+        CI(1, "c. à soupe", "crème légère", "creme", 0.02) ]},
+      { group: "Montage", items: [
+        CI(1, "", "grande tortilla (30 cm)", "tortillas", 0.08),
+        CI(1, "", "poignée de salade + 2 c. à soupe de salsa ou de pulpe de tomate", "salade", 0.02) ]} ],
+    [ CS("Riz", "Casserole d'eau salée : <b>le riz</b>, 11 min. Égoutte.", 11*60),
+      CS("Viande", "Poêle chaude : <b>la viande</b> avec les épices 5 min, puis <b>les haricots rouges</b> 2 min.", 7*60, null, null, POELE),
+      CS("Rouler", "Sur <b>la tortilla</b> chauffée 20 s : riz, viande-haricots, <b>cheddar</b>, <b>crème</b>, salade, salsa. Replie le bas, les côtés, puis roule serré."),
+      CS("Dorer", "Poêle sèche, côté fermeture en dessous : 2 min par face.", 4*60, null, null, POELE) ]),
+
+  C("ch-quesadillas", "🫓", "Quesadillas poulet-cheddar", ["Mexicain","Poulet"],
+    "Deux tortillas croustillantes, poulet épicé, poivrons, fromage qui file, sauce crème-salsa pour tremper.",
+    800, 54, 25, 0.3,
+    [ { group: "Garniture", items: [
+        CI(130, "g", "filet de poulet en petits dés", "poulet"),
+        CI(60, "g", "poivrons en lanières surgelés", "poivrons"),
+        CI(30, "g", "oignons émincés surgelés", "oignons"),
+        CI(1, "c. à café", "huile + cumin + paprika + sel"),
+        CI(50, "g", "cheddar râpé (ou 2 tranches + un peu d'emmental)", "cheddar") ]},
+      { group: "Montage", items: [
+        CI(2, "", "tortillas (25 cm)", "tortillas", 0.12),
+        CI(1, "c. à soupe", "crème légère + 1 c. à soupe de salsa", "creme", 0.02) ]} ],
+    [ CS("Garniture", "Poêle chaude : <b>l'huile</b>, <b>le poulet</b>, <b>les poivrons</b>, <b>les oignons</b> et les épices, 7 min.", 7*60, null, null, POELE),
+      CS("Garnir", "Sur une moitié de chaque <b>tortilla</b> : du fromage, la garniture, encore du fromage. Replie en demi-lune."),
+      CS("Dorer", "Poêle sèche à feu moyen : <b>2 min par face</b>, jusqu'à ce que le fromage file.", 4*60, null, null, POELE),
+      CS("Servir", "Coupe en triangles, avec <b>la crème</b> et <b>la salsa</b> pour tremper.") ]),
+
+  C("ch-nachos", "🧀", "Nachos chili cheese", ["Mexicain","Snacks"],
+    "Chips de maïs, chili con carne express, cheddar gratiné, crème et jalapeños. Le plat devant un match.",
+    580, 32, 25, 0.5,
+    [ { group: "Chili express", items: [
+        CI(80, "g", "viande hachée 5 % MG", "boeuf5"),
+        CI(50, "g", "haricots rouges égouttés", "hrouges"),
+        CI(60, "g", "pulpe de tomate", "pulpe"),
+        CI(1, "c. à café", "cumin + paprika + piment") ]},
+      { group: "Nachos", items: [
+        CI(50, "g", "tortilla chips nature", "chips"),
+        CI(30, "g", "cheddar râpé", "cheddar"),
+        CI(1, "c. à soupe", "crème légère", "creme", 0.02),
+        CI(4, "", "rondelles de jalapeños (facultatif)") ]} ],
+    [ CS("Chili", "Poêle : <b>la viande</b> et les épices 4 min, puis <b>les haricots</b> et <b>la pulpe</b>, 5 min à feu doux.", 9*60, null, null, POELE),
+      CS("Gratiner", "Four en mode grill. Dans un plat : <b>les chips</b>, le chili, <b>le cheddar</b>. <b>4 min</b> sous le grill.", 4*60, "Surveille : le fromage passe de fondu à brûlé très vite.", null, FOUR),
+      CS("Servir", "<b>Crème</b> et <b>jalapeños</b> dessus, à manger tout de suite.") ]),
+
+  C("ch-fajitas", "🌮", "Fajitas poulet & guacamole", ["Mexicain","Poulet"],
+    "Poulet et poivrons grillés, guacamole maison, crème, trois tortillas chaudes. On garnit à table.",
+    770, 45, 25, 0.9,
+    [ { group: "Garniture", items: [
+        CI(160, "g", "filet de poulet en lanières", "poulet"),
+        CI(100, "g", "poivrons en lanières surgelés", "poivrons"),
+        CI(40, "g", "oignons émincés surgelés", "oignons"),
+        CI(1, "c. à café", "huile + cumin + paprika + ail en poudre + sel") ]},
+      { group: "Guacamole", items: [
+        CI(0.5, "", "avocat bien mûr"),
+        CI(1, "", "trait de jus de citron vert + sel + piment") ]},
+      { group: "Montage", items: [
+        CI(3, "", "petites tortillas (20 cm)", "tortillas", 0.12),
+        CI(1, "c. à soupe", "crème légère", "creme", 0.02) ]} ],
+    [ CS("Guacamole", "Écrase <b>l'avocat</b> à la fourchette avec <b>le citron vert</b>, le sel et le piment."),
+      CS("Griller", "Poêle très chaude : <b>l'huile</b>, <b>le poulet</b>, <b>les poivrons</b>, <b>les oignons</b> et les épices, 8 min.", 8*60, "Laisse colorer sans trop remuer : c'est ce qui donne le goût grillé.", null, POELE),
+      CS("Servir", "Chauffe <b>les tortillas</b> 20 s à la poêle. À table : garniture, guacamole, <b>crème</b>.") ]),
+
+  /* ===== PIZZAS ===== */
+  C("ch-pizza-reine", "🍕", "Pizza reine pâte fine", ["Pizzas"],
+    "Une pizza entière de 30 cm pour toi : sauce tomate, jambon, champignons, mozzarella. Une pizza moyenne livrée dépasse souvent 1 500 kcal.",
+    720, 33, 75, 0.4,
+    [ { group: "Pâte", items: PATE_PIZZA },
+      { group: "Garniture", items: [
+        CI(60, "g", "pulpe de tomate + 1 pincée d'origan", "pulpe"),
+        CI(2, "", "tranches de jambon blanc", "jambon", 0.05),
+        CI(50, "g", "champignons émincés surgelés", "champignons"),
+        CI(60, "g", "mozzarella (½ boule)", "mozzarella") ]} ],
+    PATE_STEPS.concat([
+      CS("Garnir", "Étale <b>la pulpe</b> avec l'origan, puis <b>le jambon</b> en morceaux, <b>les champignons</b> et <b>la mozzarella</b> déchirée."),
+      CS("Cuire", "Au four sur la plaque du bas : <b>10 à 12 min</b>, jusqu'à ce que les bords soient dorés.", 11*60, null, null, FOUR) ])),
+
+  C("ch-pizza-pepperoni", "🍕", "Pizza pepperoni", ["Pizzas"],
+    "La pizza américaine : sauce tomate, mozzarella et chorizo qui grille et dore sur les bords.",
+    770, 31, 75, 0.3,
+    [ { group: "Pâte", items: PATE_PIZZA },
+      { group: "Garniture", items: [
+        CI(60, "g", "pulpe de tomate + 1 pincée d'origan", "pulpe"),
+        CI(60, "g", "mozzarella (½ boule)", "mozzarella"),
+        CI(25, "g", "chorizo en fines rondelles", "chorizo") ]} ],
+    PATE_STEPS.concat([
+      CS("Garnir", "<b>La pulpe</b>, <b>la mozzarella</b> déchirée, puis <b>le chorizo</b> par-dessus."),
+      CS("Cuire", "Plaque du bas : <b>10 à 12 min</b>.", 11*60, "Le chorizo rend un peu de gras : tamponne avec du papier absorbant en sortant si tu veux.", null, FOUR) ])),
+
+  C("ch-pizza-bbq", "🍕", "Pizza poulet barbecue", ["Pizzas","Poulet"],
+    "Base sauce barbecue, poulet grillé, oignons rouges, mozzarella. La plus protéinée des pizzas.",
+    780, 42, 75, 0.5,
+    [ { group: "Pâte", items: PATE_PIZZA },
+      { group: "Garniture", items: [
+        CI(2, "c. à soupe", "sauce barbecue"),
+        CI(80, "g", "filet de poulet en petits dés", "poulet"),
+        CI(0.25, "", "oignon rouge en fines lamelles"),
+        CI(60, "g", "mozzarella (½ boule)", "mozzarella") ]} ],
+    PATE_STEPS.concat([
+      CS("Poulet", "Poêle chaude : <b>le poulet</b>, sel, poivre, 5 min.", 5*60, null, null, POELE),
+      CS("Garnir", "<b>La sauce barbecue</b> en base, puis <b>le poulet</b>, <b>l'oignon rouge</b> et <b>la mozzarella</b>."),
+      CS("Cuire", "Plaque du bas : <b>10 à 12 min</b>.", 11*60, null, null, FOUR) ])),
+
+  C("ch-pizza-4f", "🍕", "Pizza 4 fromages", ["Pizzas"],
+    "Base crème, mozzarella, chèvre, emmental et une touche de bleu. La plus gourmande de la carte.",
+    800, 31, 75, 0.9,
+    [ { group: "Pâte", items: PATE_PIZZA },
+      { group: "Garniture", items: [
+        CI(2, "c. à soupe", "crème légère", "creme", 0.03),
+        CI(40, "g", "mozzarella", "mozzarella"),
+        CI(20, "g", "fromage de chèvre"),
+        CI(15, "g", "emmental râpé", "emmental"),
+        CI(15, "g", "bleu (type fourme ou bleu d'Auvergne)") ]} ],
+    PATE_STEPS.concat([
+      CS("Garnir", "<b>La crème</b> en base, poivre, puis les 4 fromages répartis."),
+      CS("Cuire", "Plaque du bas : <b>10 à 12 min</b>.", 11*60, null, null, FOUR) ])),
+
+  C("ch-calzone", "🥟", "Calzone jambon, champignons & œuf", ["Pizzas"],
+    "La pizza pliée en chausson : jambon, champignons, mozzarella et un œuf qui cuit à l'intérieur.",
+    760, 38, 80, 0.4,
+    [ { group: "Pâte", items: PATE_PIZZA },
+      { group: "Garniture", items: [
+        CI(50, "g", "pulpe de tomate", "pulpe"),
+        CI(2, "", "tranches de jambon blanc", "jambon", 0.05),
+        CI(40, "g", "champignons émincés surgelés", "champignons"),
+        CI(50, "g", "mozzarella", "mozzarella"),
+        CI(1, "", "œuf", "oeufs", 0.06) ]} ],
+    PATE_STEPS.concat([
+      CS("Garnir", "Sur une moitié de la pâte : <b>la pulpe</b>, <b>le jambon</b>, <b>les champignons</b>, <b>la mozzarella</b>. Fais un creux et casse <b>l'œuf</b> dedans."),
+      CS("Fermer", "Rabats l'autre moitié, soude les bords en les roulant entre tes doigts. Fais 2 petites entailles sur le dessus."),
+      CS("Cuire", "Four à 230 °C : <b>15 min</b>.", 15*60, null, null, FOUR) ])),
+
+  /* ===== PÂTES & GRATINS ===== */
+  C("ch-carbonara", "🍝", "Vraies carbonara", ["Pâtes & gratins"],
+    "La recette italienne, sans crème : œuf, parmesan, lardons, poivre. Crémeuse grâce à l'eau des pâtes.",
+    700, 36, 20, 0.3,
+    [ { group: "Carbonara", items: [
+        CI(100, "g", "spaghetti", "pates"),
+        CI(50, "g", "lardons fumés", "lardons"),
+        CI(1, "", "œuf entier + 1 jaune", "oeufs", 0.08),
+        CI(20, "g", "parmesan râpé", "parmesan"),
+        CI(1, "", "bon tour de moulin à poivre") ]} ],
+    [ CS("Pâtes", "Grande casserole d'eau salée bouillante : <b>les spaghetti</b>.", 10*60),
+      CS("Lardons", "Pendant ce temps, poêle sans matière grasse : <b>les lardons</b> jusqu'à ce qu'ils soient dorés. Coupe le feu.", 5*60, null, null, POELE),
+      CS("Crème", "Dans un bol, bats <b>l'œuf</b>, <b>le jaune</b>, <b>le parmesan</b> et beaucoup de <b>poivre</b>."),
+      CS("Lier", "Garde un verre d'eau de cuisson. Pâtes égouttées dans la poêle des lardons, <b>feu éteint</b>. Verse le mélange œuf-parmesan et 3 c. à soupe d'eau de cuisson, remue vite.",
+        null, "Feu éteint, sinon l'œuf cuit en omelette. Trop épais ? Encore un peu d'eau de cuisson.") ]),
+
+  C("ch-mac-cheese", "🧀", "Mac & cheese gratiné", ["Pâtes & gratins"],
+    "Macaronis dans une sauce cheddar onctueuse, croûte dorée sur le dessus. Le classique américain.",
+    700, 40, 30, 0.3,
+    [ { group: "Mac & cheese", items: [
+        CI(90, "g", "macaronis (ou coquillettes)", "pates"),
+        CI(150, "ml", "lait demi-écrémé"),
+        CI(1, "c. à café", "maïzena + ½ c. à café de moutarde"),
+        CI(2, "", "tranches de cheddar", "cheddar", 0.04),
+        CI(50, "g", "allumettes de volaille", "dindefumee") ]},
+      { group: "Croûte", items: [ CI(15, "g", "emmental râpé", "emmental"), CI(1, "c. à soupe", "chapelure") ]} ],
+    [ CS("Pâtes", "Casserole d'eau salée : <b>les macaronis</b>, 1 min de moins que sur le paquet.", 9*60),
+      CS("Sauce", "Autre casserole à feu moyen : <b>le lait</b> avec <b>la maïzena</b> et <b>la moutarde</b> jusqu'à ce que ça épaississe, puis <b>le cheddar</b> jusqu'à ce qu'il fonde.", 4*60),
+      CS("Mélanger", "Pâtes égouttées dans la sauce avec <b>les allumettes</b> dorées 3 min à la poêle. Verse dans un plat à gratin."),
+      CS("Gratiner", "<b>Emmental</b> et <b>chapelure</b> dessus, sous le grill du four.", 5*60, null, null, FOUR) ]),
+
+  C("ch-lasagnes", "🍝", "Lasagnes bolognaises", ["Pâtes & gratins"],
+    "Bolognaise mijotée, béchamel maison, dessus gratiné. Meilleures préparées pour 2 ou 3 : le reste se garde 3 jours.",
+    680, 48, 70, 0.3,
+    [ { group: "Bolognaise", items: [
+        CI(130, "g", "viande hachée 5 % MG", "boeuf5"),
+        CI(150, "g", "pulpe de tomate", "pulpe"),
+        CI(30, "g", "oignons émincés surgelés", "oignons"),
+        CI(1, "c. à café", "huile + origan + sel") ]},
+      { group: "Béchamel", items: [
+        CI(120, "ml", "lait demi-écrémé"),
+        CI(10, "g", "maïzena + 1 pincée de muscade") ]},
+      { group: "Montage", items: [
+        CI(60, "g", "feuilles de lasagnes (3 à 4)", "lasagnes"),
+        CI(30, "g", "emmental râpé", "emmental") ]} ],
+    [ CS("Bolognaise", "Mets <b>les oignons</b>, <b>l'huile</b> et <b>la viande</b> dans le bol.", null, null, { temp: 120, speed: 1, time: 5*60, reverse: true }),
+      CS("Mijoter", "Ajoute <b>la pulpe</b>, <b>l'origan</b> et le sel.", null, null, { temp: 100, speed: 1, time: 12*60, reverse: true }),
+      CS("Béchamel", "Casserole à feu moyen : <b>le lait</b>, <b>la maïzena</b>, muscade, sel. Remue jusqu'à ce que ça épaississe.", 3*60),
+      CS("Monter", "Four à 200 °C. Petit plat : bolognaise, <b>feuilles</b>, bolognaise, béchamel, feuilles… Termine par béchamel et <b>emmental</b>."),
+      CS("Cuire", "Au four : <b>30 min</b>.", 30*60, "Laisse reposer 5 min avant de couper : ça se tient mieux.", null, FOUR) ]),
+
+  C("ch-tartiflette", "🧀", "Tartiflette", ["Pâtes & gratins"],
+    "Pommes de terre, lardons, oignons et reblochon fondu. La vraie, en portion raisonnable.",
+    650, 29, 50, 0.2,
+    [ { group: "Tartiflette", items: [
+        CI(300, "g", "pommes de terre", "pdt"),
+        CI(50, "g", "lardons fumés", "lardons"),
+        CI(50, "g", "oignons émincés surgelés", "oignons"),
+        CI(70, "g", "reblochon (¼ de fromage)", "reblochon"),
+        CI(2, "c. à soupe", "crème légère", "creme", 0.03) ]} ],
+    [ CS("Pommes de terre", "Verse <b>500 ml d'eau</b> dans le bol. <b>Les pommes de terre</b> en rondelles épaisses dans le Varoma.", null, null, { temp: "varoma", speed: 1, time: 20*60, reverse: false }),
+      CS("Lardons", "Poêle : <b>les lardons</b> et <b>les oignons</b>, 6 min.", 6*60, null, null, POELE),
+      CS("Monter", "Four à 220 °C. Petit plat : pommes de terre, lardons-oignons, <b>la crème</b>, puis <b>le reblochon</b> coupé en deux dans l'épaisseur, croûte vers le haut."),
+      CS("Gratiner", "Au four : <b>15 min</b>, jusqu'à ce que le reblochon coule et dore.", 15*60, "Avec une salade verte, c'est encore meilleur et ça cale plus.", null, FOUR) ]),
+
+  C("ch-gnocchis", "🥔", "Gnocchis gratinés à la bolognaise", ["Pâtes & gratins"],
+    "Gnocchis dorés à la poêle, bolognaise express et mozzarella qui file. Prêt en 25 minutes.",
+    590, 38, 25, 0.2,
+    [ { group: "Gratin", items: [
+        CI(200, "g", "gnocchis", "gnocchis"),
+        CI(100, "g", "viande hachée 5 % MG", "boeuf5"),
+        CI(120, "g", "pulpe de tomate + 1 pincée d'origan", "pulpe"),
+        CI(50, "g", "mozzarella", "mozzarella") ]} ],
+    [ CS("Gnocchis", "Poêle à feu moyen, sans matière grasse : <b>les gnocchis</b> jusqu'à ce qu'ils soient dorés. Réserve.", 6*60, null, null, POELE),
+      CS("Bolognaise", "Même poêle : <b>la viande</b> 4 min, puis <b>la pulpe</b> et l'origan, 5 min.", 9*60, null, null, POELE),
+      CS("Gratiner", "Mélange avec les gnocchis dans un plat, <b>la mozzarella</b> dessus, 5 min sous le grill.", 5*60, null, null, FOUR) ]),
+
+  /* ===== ASIATIQUE & INDIEN ===== */
+  C("ch-general-tao", "🥡", "Poulet général Tao & riz", ["Asiatique","Poulet"],
+    "Poulet croustillant enrobé d'une sauce sucrée-piquante au gingembre. Le plat star du traiteur chinois.",
+    660, 45, 30, 0.5,
+    [ { group: "Poulet", items: [
+        CI(170, "g", "filet de poulet en morceaux", "poulet"),
+        CI(15, "g", "maïzena"),
+        CI(1, "c. à soupe", "huile") ]},
+      { group: "Sauce", items: [
+        CI(1, "c. à soupe", "sauce soja + 1 c. à soupe de miel + 1 c. à soupe de ketchup"),
+        CI(1, "c. à café", "vinaigre + ½ c. à café de maïzena + 3 c. à soupe d'eau"),
+        CI(1, "", "gousse d'ail + 1 morceau de gingembre râpés + 1 pincée de piment") ]},
+      { group: "À côté", items: [ CI(70, "g", "riz basmati", "basmati") ]} ],
+    [ CS("Riz", "Casserole d'eau salée : <b>le riz</b>.", 11*60),
+      CS("Sauce", "Mélange tous les ingrédients de la sauce dans un bol."),
+      CS("Poulet croustillant", "Roule <b>le poulet</b> dans <b>la maïzena</b>. Poêle bien chaude avec <b>l'huile</b> : 6 min, jusqu'à ce qu'il soit doré de tous les côtés.", 6*60, null, null, POELE),
+      CS("Laquer", "Verse la sauce dans la poêle, 1 à 2 min en remuant : elle épaissit et enrobe le poulet. Sers sur le riz.", 2*60, null, null, POELE) ]),
+
+  C("ch-nouilles", "🍜", "Nouilles sautées au poulet", ["Asiatique","Poulet"],
+    "Nouilles chinoises, poulet et légumes sautés au wok, sauce soja-huître. Le plat de traiteur à emporter.",
+    620, 48, 20, 0.4,
+    [ { group: "Nouilles", items: [
+        CI(80, "g", "nouilles chinoises aux œufs", "nouilles"),
+        CI(150, "g", "filet de poulet en lanières", "poulet"),
+        CI(150, "g", "légumes pour wok surgelés", "wok"),
+        CI(1, "c. à soupe", "huile"),
+        CI(2, "c. à soupe", "sauce soja + 1 c. à café de sauce huître + 1 gousse d'ail") ]} ],
+    [ CS("Nouilles", "Casserole d'eau bouillante : <b>les nouilles</b>, 4 min. Égoutte.", 4*60),
+      CS("Poulet", "Poêle (ou wok) très chaude, <b>l'huile</b> : <b>le poulet</b> et <b>l'ail</b>, 5 min.", 5*60, null, null, POELE),
+      CS("Sauter", "Ajoute <b>les légumes</b> 4 min, puis <b>les nouilles</b> et <b>les sauces</b>, 2 min en remuant fort.", 6*60, null, null, POELE) ]),
+
+  C("ch-cantonais", "🍚", "Riz cantonais", ["Asiatique"],
+    "Riz sauté à l'œuf, dés de jambon, petits pois, sauce soja. Mieux avec du riz de la veille.",
+    555, 27, 25, 0.2,
+    [ { group: "Riz cantonais", items: [
+        CI(80, "g", "riz (ou 220 g de riz cuit de la veille)", "riz"),
+        CI(1, "", "œuf", "oeufs", 0.06),
+        CI(60, "g", "jambon blanc en dés", "jambon"),
+        CI(50, "g", "petits pois surgelés", "petitspois"),
+        CI(1, "c. à soupe", "huile + 1 c. à soupe de sauce soja") ]} ],
+    [ CS("Riz", "Cuis <b>le riz</b> à l'eau salée, égoutte et étale-le pour qu'il refroidisse.", 11*60, "Du riz cuit la veille et gardé au frigo est meilleur : les grains restent séparés."),
+      CS("Omelette", "Poêle chaude, un peu d'<b>huile</b> : <b>l'œuf</b> battu en omelette fine, puis coupe-la en lanières.", 2*60, null, null, POELE),
+      CS("Sauter", "Reste de <b>l'huile</b>, feu vif : <b>le riz</b> 3 min, puis <b>le jambon</b>, <b>les petits pois</b>, <b>l'omelette</b> et <b>la sauce soja</b>, 3 min.", 6*60, null, null, POELE) ]),
+
+  C("ch-pad-thai", "🍜", "Pad thaï au poulet", ["Asiatique","Poulet"],
+    "Nouilles de riz sautées, poulet, œuf, cacahuètes concassées et citron vert. Sucré, salé, acide.",
+    730, 48, 25, 0.6,
+    [ { group: "Pad thaï", items: [
+        CI(80, "g", "nouilles de riz larges", "nouillesriz"),
+        CI(140, "g", "filet de poulet en lanières", "poulet"),
+        CI(1, "", "œuf", "oeufs", 0.06),
+        CI(1, "c. à soupe", "huile"),
+        CI(15, "g", "cacahuètes grillées concassées") ]},
+      { group: "Sauce", items: [
+        CI(2, "c. à soupe", "sauce soja + 1 c. à café de sucre + 1 c. à soupe de ketchup"),
+        CI(0.5, "", "citron vert + 1 gousse d'ail + 1 pincée de piment") ]} ],
+    [ CS("Nouilles", "Fais tremper <b>les nouilles de riz</b> dans de l'eau très chaude (voir le paquet), puis égoutte.", 8*60),
+      CS("Sauce", "Mélange <b>la sauce soja</b>, <b>le sucre</b>, <b>le ketchup</b> et le jus de la moitié du <b>citron vert</b>."),
+      CS("Poulet", "Poêle très chaude, <b>l'huile</b> : <b>le poulet</b> et <b>l'ail</b>, 5 min. Pousse sur le côté, casse <b>l'œuf</b> et brouille-le.", 6*60, null, null, POELE),
+      CS("Sauter", "Ajoute <b>les nouilles</b> et la sauce, 2 min. Sers avec <b>les cacahuètes</b>, un quartier de citron vert et le piment.", 2*60, null, null, POELE) ]),
+
+  C("ch-butter-chicken", "🍛", "Butter chicken & naan maison", ["Asiatique","Poulet"],
+    "Poulet dans une sauce tomate au beurre et aux épices, riz et naan chaud. Le resto indien du samedi soir.",
+    680, 51, 40, 0.5,
+    [ { group: "Butter chicken", items: [
+        CI(170, "g", "filet de poulet en morceaux", "poulet"),
+        CI(100, "g", "pulpe de tomate", "pulpe"),
+        CI(10, "g", "beurre", "beurre"),
+        CI(2, "c. à soupe", "crème légère", "creme", 0.03),
+        CI(2, "c. à café", "garam masala (ou curry) + ail + gingembre + sel") ]},
+      { group: "Naan express", items: [
+        CI(50, "g", "farine", "farine"),
+        CI(40, "g", "fromage blanc 0 %", "fromageblanc"),
+        CI(1, "pincée", "levure chimique + sel") ]},
+      { group: "À côté", items: [ CI(40, "g", "riz basmati", "basmati") ]} ],
+    [ CS("Riz", "Casserole d'eau salée : <b>le riz</b>.", 11*60),
+      CS("Poulet", "Poêle, <b>la moitié du beurre</b> : <b>le poulet</b> avec les épices, 5 min.", 5*60, null, null, POELE),
+      CS("Sauce", "Ajoute <b>la pulpe</b>, 8 min à feu doux, puis <b>la crème</b> et le reste du <b>beurre</b>.", 8*60, null, null, POELE),
+      CS("Naan", "Mélange <b>la farine</b>, <b>le fromage blanc</b>, la levure et le sel, étale en galette fine. Poêle sèche très chaude : 2 min par face, jusqu'à ce qu'il gonfle.", 4*60, null, null, POELE) ]),
+
+  /* ===== DESSERTS ===== */
+  C("ch-mcflurry", "🍦", "Glace façon McFlurry aux cookies", ["Desserts"],
+    "Glace vanille, biscuits au cacao écrasés et filet de caramel. Le dessert du drive.",
+    330, 5, 5, 0.2,
+    [ { group: "McFlurry", items: [
+        CI(100, "g", "glace vanille (2 boules)", "glace"),
+        CI(2, "", "biscuits au cacao fourrés (type Oreo)"),
+        CI(2, "c. à café", "sauce caramel") ]} ],
+    [ CS("Ramollir", "Sors <b>la glace</b> 5 min avant : elle doit pouvoir se mélanger."),
+      CS("Mélanger", "Écrase <b>les biscuits</b> grossièrement, mélange-les à la glace, filet de <b>caramel</b> dessus.") ]),
+
+  C("ch-brownie", "🍫", "Brownie fondant au micro-ondes", ["Desserts"],
+    "Un vrai brownie dense et fondant, cuit en 1 minute dans une tasse.",
+    360, 9, 5, 0.1,
+    [ { group: "Brownie", items: [
+        CI(25, "g", "chocolat noir", "chocolatnoir"),
+        CI(8, "g", "beurre", "beurre"),
+        CI(1, "", "œuf", "oeufs", 0.06),
+        CI(12, "g", "sucre"),
+        CI(12, "g", "farine", "farine") ]} ],
+    [ CS("Fondre", "Dans une grande tasse : <b>le chocolat</b> et <b>le beurre</b>, 40 s au micro-ondes. Mélange."),
+      CS("Mélanger", "Ajoute <b>l'œuf</b>, <b>le sucre</b>, puis <b>la farine</b>. Mélange juste ce qu'il faut."),
+      CS("Cuire", "Micro-ondes : <b>1 min</b>. Le centre doit rester un peu tremblant.", 60, "Laisse tiédir 2 min : il continue de cuire et devient fondant.") ]),
+
+  C("ch-cookie", "🍪", "Cookie géant tiède", ["Desserts"],
+    "Un gros cookie cuit dans un ramequin, croustillant au bord et fondant au cœur, pépites de chocolat.",
+    390, 7, 20, 0.2,
+    [ { group: "Cookie", items: [
+        CI(12, "g", "beurre mou", "beurre"),
+        CI(15, "g", "sucre roux"),
+        CI(1, "", "jaune d'œuf", "oeufs", 0.02),
+        CI(30, "g", "farine + 1 pincée de levure chimique", "farine"),
+        CI(15, "g", "pépites de chocolat") ]} ],
+    [ CS("Pâte", "Four à 180 °C. Mélange <b>le beurre</b> et <b>le sucre roux</b>, puis <b>le jaune</b>, <b>la farine</b> et <b>les pépites</b>.", null, null, null, FOUR),
+      CS("Cuire", "Tasse la pâte dans un ramequin. Au four : <b>12 min</b>.", 12*60, "Il doit être doré au bord et encore mou au centre : c'est normal, il raffermit en tiédissant.", null, FOUR) ]),
+
+  C("ch-tiramisu", "☕", "Tiramisu express", ["Desserts"],
+    "Mascarpone allégé au fromage blanc, boudoirs au café, cacao. En verrine, sans attendre une nuit.",
+    350, 9, 10, 0.4,
+    [ { group: "Tiramisu", items: [
+        CI(30, "g", "mascarpone", "mascarpone"),
+        CI(50, "g", "fromage blanc 0 %", "fromageblanc"),
+        CI(10, "g", "sucre"),
+        CI(3, "", "biscuits à la cuillère (boudoirs)"),
+        CI(50, "ml", "café fort froid"),
+        CI(1, "c. à café", "cacao non sucré") ]} ],
+    [ CS("Crème", "Fouette <b>le mascarpone</b>, <b>le fromage blanc</b> et <b>le sucre</b>."),
+      CS("Monter", "Dans un verre : <b>boudoirs</b> trempés 2 s dans <b>le café</b>, crème, boudoirs, crème."),
+      CS("Finir", "<b>Cacao</b> dessus. Idéalement 30 min au frigo, sinon tout de suite.") ]),
+
+  C("ch-crepes", "🥞", "Crêpes Nutella-banane", ["Desserts"],
+    "Deux grandes crêpes, pâte à tartiner et banane. Le goûter de la chandeleur, quand tu veux.",
+    400, 13, 20, 0.3,
+    [ { group: "Crêpes", items: [
+        CI(40, "g", "farine", "farine"),
+        CI(1, "", "œuf", "oeufs", 0.06),
+        CI(80, "ml", "lait demi-écrémé"),
+        CI(15, "g", "pâte à tartiner chocolat-noisette"),
+        CI(0.5, "", "banane en rondelles", "banane", 0.06) ]} ],
+    [ CS("Pâte", "Fouette <b>la farine</b>, <b>l'œuf</b> et <b>le lait</b> jusqu'à ce que ce soit lisse."),
+      CS("Cuire", "Poêle chaude légèrement graissée : une louche, 1 min, retourne, 30 s. Deux crêpes.", 3*60, null, null, POELE),
+      CS("Garnir", "<b>La pâte à tartiner</b> étalée, <b>la banane</b>, plie en quatre.") ]),
+
+  C("ch-pancakes", "🥞", "Pancakes moelleux au sirop d'érable", ["Desserts"],
+    "Une pile de pancakes épais et moelleux, sirop d'érable. Le brunch du dimanche.",
+    370, 13, 20, 0.5,
+    [ { group: "Pancakes", items: [
+        CI(50, "g", "farine + ½ c. à café de levure chimique", "farine"),
+        CI(1, "", "œuf", "oeufs", 0.06),
+        CI(60, "ml", "lait demi-écrémé"),
+        CI(1, "c. à café", "sucre"),
+        CI(1, "c. à soupe", "sirop d'érable") ]} ],
+    [ CS("Pâte", "Mélange <b>la farine</b>, la levure et <b>le sucre</b>, puis <b>l'œuf</b> et <b>le lait</b>. Pâte épaisse : c'est normal."),
+      CS("Cuire", "Poêle à feu moyen-doux, légèrement graissée : petites louches, retourne quand des bulles apparaissent, 1 min de plus.", 6*60, null, null, POELE),
+      CS("Servir", "En pile, <b>sirop d'érable</b> dessus.") ]),
+
+  C("ch-crumble", "🍎", "Crumble pomme-cannelle", ["Desserts"],
+    "Pomme fondante et pâte croustillante au beurre. Encore meilleur tiède.",
+    340, 4, 35, 0.1,
+    [ { group: "Crumble", items: [
+        CI(1, "", "pomme en dés", "pommes", 0.15),
+        CI(1, "pincée", "cannelle"),
+        CI(20, "g", "farine", "farine"),
+        CI(12, "g", "beurre", "beurre"),
+        CI(15, "g", "sucre roux"),
+        CI(10, "g", "flocons d'avoine", "avoine") ]} ],
+    [ CS("Pomme", "Four à 190 °C. <b>La pomme</b> en dés avec <b>la cannelle</b> dans un ramequin.", null, null, null, FOUR),
+      CS("Pâte", "Du bout des doigts, sable <b>la farine</b>, <b>le beurre</b>, <b>le sucre roux</b> et <b>les flocons</b>. Parsème sur la pomme."),
+      CS("Cuire", "Au four : <b>25 min</b>, jusqu'à ce que le dessus soit doré.", 25*60, "Avec 1 boule de glace vanille : +100 kcal.", null, FOUR) ]),
+];
+
+const ALL = RECIPES.concat(BREAKFASTS, CHEATS);
 const isPdj = id => { const r = ALL.find(x => x.id === id); return !!(r && r.pdj); };
+const isCheat = id => { const r = ALL.find(x => x.id === id); return !!(r && r.cheat); };
 const GOAL_PDJ = 7;
 
 const GLOSS = [
@@ -2040,6 +2692,28 @@ const PRODUCTS = {
   painburger:{kw:"pains burger complets",must:["burger"],not:/bio|brioch|géant|xxl/i,fb:4.5},
   salade:{kw:"salade iceberg",must:["salade","iceberg"],any:true,not:/bio|composée|sachet|piémontaise|taboul/i,fb:2.5},
   tomates:{kw:"tomates rondes",must:["tomate"],not:/cerise|pulpe|concass|séch|bio|coulis|sauce|ketchup|farcie/i,fb:2.8},
+  fritesfour:{kw:"frites au four",must:["frite"],not:/bio|patate|friteuse|steakhouse/i,fb:2.6},
+  cheddar:{kw:"cheddar en tranches",must:["cheddar"],not:/bio|sauce/i,fb:12},
+  bacon:{kw:"bacon fumé tranches",must:["bacon"],not:/bio|volaille/i,fb:16},
+  cornflakes:{kw:"corn flakes nature",must:["flakes"],not:/bio|chocolat|miel|sucr/i,fb:5},
+  raclette:{kw:"fromage à raclette tranches",must:["raclette"],not:/bio|fumé/i,fb:12},
+  reblochon:{kw:"reblochon",must:["reblochon"],not:/bio/i,fb:14},
+  pilons:{kw:"pilons de poulet",must:["pilon"],not:/bio|cuit|mariné/i,fb:4.5},
+  painhotdog:{kw:"pains à hot dog",must:["hot"],not:/bio/i,fb:5},
+  strasbourg:{kw:"saucisses de Strasbourg",must:["strasbourg"],not:/bio|volaille/i,fb:8},
+  jambon:{kw:"jambon blanc",must:["jambon"],not:/bio|cru|fumé|sec/i,fb:12},
+  pita:{kw:"pains pita",must:["pita"],not:/bio/i,fb:6},
+  chips:{kw:"tortilla chips nature",must:["tortilla"],not:/bio|piment|fromage|wrap/i,fb:9},
+  mozzarella:{kw:"mozzarella",must:["mozzarella"],not:/bio|bufflonne|râpée|billes|light/i,fb:7},
+  lardons:{kw:"lardons fumés",must:["lardon"],not:/bio|volaille|allumette/i,fb:11},
+  lasagnes:{kw:"feuilles de lasagnes",must:["lasagne"],not:/bio|fraîch|bolognaise|cuisin/i,fb:3.5},
+  gnocchis:{kw:"gnocchis",must:["gnocchi"],not:/bio|farci|fromage/i,fb:4},
+  nouilles:{kw:"nouilles chinoises aux œufs",must:["nouille"],not:/bio|instant|riz|poulet|crevette/i,fb:7},
+  nouillesriz:{kw:"nouilles de riz",must:["riz"],not:/bio|instant|poulet/i,fb:7},
+  wok:{kw:"légumes pour wok",must:["wok"],not:/bio|poulet|nouille/i,fb:4},
+  beurre:{kw:"beurre doux",must:["beurre"],not:/bio|salé|cacahu|allégé|tartiner/i,fb:9},
+  glace:{kw:"glace vanille",must:["vanille"],not:/bio|cône|batonnet|bâtonnet|vegan/i,fb:4},
+  mascarpone:{kw:"mascarpone",must:["mascarpone"],not:/bio/i,fb:10},
   cacahuete:{kw:"beurre de cacahuète",must:["cacahu"],not:/bio|crunchy/i,fb:8},
 };
 /* kg (ou L) pour 4 portions, + extra en € */
@@ -2144,7 +2818,17 @@ const PARTS = {
   "curry-dinde-epinards":{dinde:.6,epinards:.4,pulpe:.2,fromageblanc:.2,oignons:.15,basmati:.22,extra:.3},
   "couscous-boulettes":{hachevolaille:.5,poischiches:.24,carottes:.2,courgettes:.4,pulpe:.4,oignons:.1,semoule:.2,extra:.4},
   "tandoori-choufleur":{poulet:.6,fromageblanc:.15,choufleur:.6,petitspois:.2,basmati:.16,extra:.4},
-};
+};/* cheat meals : quantités de courses tirées des ingrédients (champ k), ramenées à 4 portions comme le reste */
+CHEATS.forEach(r => {
+  const p = { extra: r.extra * 4 };
+  r.ingredients.forEach(g => g.items.forEach(it => {
+    if (!it.k) return;
+    const kg = it.kg != null ? it.kg : (it.u === "g" || it.u === "ml" ? it.q / 1000 : 0);
+    p[it.k] = (p[it.k] || 0) + kg * 4;
+  }));
+  PARTS[r.id] = p;
+});
+
 /* Oignons frais : le robot les hache (5 s, vitesse 5) au lieu des oignons émincés surgelés */
 const FRESH_ONION = store.get("onions", "surgeles") === "frais";
 function applyOnions(){
@@ -2317,10 +3001,22 @@ const PANTRY_PRICE = [
   [/moutarde à l'ancienne/i, 1.50, "pot"], [/moutarde/i, 1.00, "pot"], [/[oœ]e?ufs?/i, 1.90, "boîte de 6"],
   [/curry vert/i, 2.50, "pot"], [/pesto/i, 1.80, "pot"], [/raisins secs/i, 1.50, "sachet"], [/abricots/i, 2.80, "sachet"],
   [/huître/i, 2.50, "flacon"], [/soja/i, 1.80, "flacon"], [/sucre$/i, 1.30, "1 kg"], [/vinaigre de cidre/i, 1.20, "bouteille"],
-  [/vinaigre/i, 0.80, "bouteille"], [/harissa/i, 1.30, "tube"], [/cornichon/i, 1.50, "bocal"], [/cacao/i, 2.50, "boîte"],
+  [/vinaigre/i, 0.80, "bouteille"], [/harissa/i, 1.30, "tube"], [/mayonnaise/i, 1.60, "pot"], [/levure boulang/i, 1.20, "sachets"], [/levure/i, 0.90, "sachets"],
+  [/tartiner|nutella/i, 2.80, "pot"], [/érable/i, 4.50, "bouteille"], [/boudoirs|cuillère/i, 1.60, "paquet"], [/oreo|biscuits au cacao/i, 1.70, "paquet"],
+  [/caramel/i, 2.20, "flacon"], [/pépites/i, 1.90, "sachet"], [/cacahuètes/i, 1.80, "sachet"], [/oignons frits/i, 1.50, "boîte"], [/chapelure/i, 1.20, "paquet"],
+  [/sauce barbecue/i, 1.80, "flacon"], [/avocat/i, 1.00, "pièce"], [/jalape/i, 2.20, "bocal"], [/chèvre/i, 2.00, "bûche"], [/^bleu|fourme/i, 2.50, "part"],
+  [/oignon rouge|oignon frais|oignon vert|ciboulette/i, 0.60, "pièce"], [/café/i, 3.00, "pot"], [/salsa/i, 2.00, "pot"], [/sucre/i, 1.30, "1 kg"], [/cornichon/i, 1.50, "bocal"], [/cacao/i, 2.50, "boîte"],
   [/./, 1.60, "pot d'épices"]   // cumin, curry, paprika, origan, thym, laurier, muscade, cannelle…
 ];
 const pantryPrice = n => { const e = PANTRY_PRICE.find(([re]) => re.test(n)); return { price: e[1], pack: e[2] }; };
+/* noms du placard ramenés à ce qu'on achète */
+const NAME_FIX = [
+  [/cornichon/i, "cornichons"], [/ciboulette|oignon vert/i, "ciboulette"], [/oignon rouge/i, "oignon rouge"], [/oignon frais|rondelles d'oignon/i, "oignon frais"],
+  [/moulin à poivre/i, "sel & poivre"], [/levure boulang/i, "levure boulangère"], [/levure chimique/i, "levure chimique"],
+  [/citron vert/i, "citron vert"], [/jus de citron/i, "citron"], [/gingembre/i, "gingembre"], [/avocat/i, "avocat"], [/jalape/i, "jalapeños"],
+  [/biscuits au cacao/i, "biscuits au cacao (type Oreo)"], [/cacahuètes/i, "cacahuètes grillées"], [/biscuits à la cuillère/i, "boudoirs"],
+  [/café/i, "café"], [/huile d'olive/i, "huile"], [/pépites/i, "pépites de chocolat"], [/pâte à tartiner/i, "pâte à tartiner"],
+];
 function shoppingList(){
   const need = {};            // produit -> kg (ou L)
   const pantry = new Map();   // petits ingrédients à vérifier
@@ -2330,7 +3026,7 @@ function shoppingList(){
     for (const [k, q] of Object.entries(PARTS[r.id] || {})) if (k !== "extra") need[k] = (need[k] || 0) + q * factor;
     for (const g of r.ingredients) for (const it of g.items) {
       if (/cube/i.test(it.n)) pantry.set("cubes de bouillon", "cubes de bouillon");
-      if (COVERED.test(it.n) || (r.pdj && PDJ_COVERED.test(it.n))) continue;
+      if (r.cheat ? it.k : (COVERED.test(it.n) || (r.pdj && PDJ_COVERED.test(it.n)))) continue;
       it.n.replace(/\(.*?\)/g, "").split(/\+|,| ou | et /).forEach(part => {
         let name = part.replace(/^\s*[\d½¼¾]+\s*/, "").replace(/^(c\. à (café|soupe)\s*(d[e']\s*)?|pincée d[e']\s*|bouquet d[e']\s*|trait d[e']\s*|(ml|cl|g) d[e']\s*)/i, "").trim();
         if (!name || /^eau$/i.test(name)) return;
@@ -2338,6 +3034,8 @@ function shoppingList(){
         if (/gousses? d'ail/i.test(name)) name = "ail";
         if (/cayenne/i.test(name)) name = "piment de Cayenne";
         if (/cube/i.test(name)) return;
+        if (/^eau\b/i.test(name)) return;
+        const fx = NAME_FIX.find(([re]) => re.test(name)); if (fx) name = fx[1];
         pantry.set(norm(name), name);
       });
     }
@@ -2442,7 +3140,7 @@ const starchOf = r => r.steps.some(s => s.title === "Lancer le riz") ? "riz" : r
 function buildPlan(list, opts){
   list = list || menu; opts = opts || {};
   const pdjBatch = list.filter(m => isPdj(m.id) && recipeById(m.id).batch);
-  list = list.filter(m => !isPdj(m.id));
+  list = list.filter(m => !isPdj(m.id) && !isCheat(m.id));   // les plaisirs se cuisinent le jour même, pas pendant le batch
   const parallel = opts.parallel != null ? opts.parallel : store.get("parallel", false);
   const stoveId = parallel ? stoveCandidate(list) : null;
   const runs = [];
@@ -2570,7 +3268,8 @@ const mealsOf = m => m.meals != null ? m.meals : m.n * portionsOf(m.id);
 const batchesOf = m => Math.ceil(mealsOf(m) / MAXB);
 /* répartit les repas en fournées équilibrées : 6 -> [3,3], 7 -> [4,3], 9 -> [3,3,3] */
 const splitBatches = meals => { const n = Math.ceil(meals / MAXB), b = Math.floor(meals / n), extra = meals % n; return Array.from({ length: n }, (_, i) => b + (i < extra ? 1 : 0)); };
-const mealMenu = () => menu.filter(m => !isPdj(m.id)), pdjMenu = () => menu.filter(m => isPdj(m.id));
+const mealMenu = () => menu.filter(m => !isPdj(m.id) && !isCheat(m.id)), pdjMenu = () => menu.filter(m => isPdj(m.id)), cheatMenu = () => menu.filter(m => isCheat(m.id));
+const totalCheat = () => cheatMenu().reduce((t, m) => t + mealsOf(m), 0);
 const totalMeals = () => mealMenu().reduce((t, m) => t + mealsOf(m), 0);
 const totalPdj = () => pdjMenu().reduce((t, m) => t + mealsOf(m), 0);
 menu = menu.filter(m => ALL.some(r => r.id === m.id)).map(m => ({ id: m.id, meals: m.meals != null ? m.meals : (m.n || 1) * portionsOf(m.id) }));
@@ -2592,13 +3291,14 @@ function replaceInLib(id){
   return pick ? pick.id : id;
 }
 function addToMenu(id, meals){ if (inMenu(id)) return;
-  if (isPdj(id)) { const left = GOAL_PDJ - totalPdj(); menu.push({ id, meals: meals || (left > 0 ? left : 3) }); }
+  if (isCheat(id)) { menu.push({ id, meals: meals || 1 }); }
+  else if (isPdj(id)) { const left = GOAL_PDJ - totalPdj(); menu.push({ id, meals: meals || (left > 0 ? left : 3) }); }
   else { const left = GOAL - totalMeals(); menu.push({ id, meals: meals || Math.max(1, Math.min(MAXB, left > 0 ? left : MAXB)) }); }
   saveMenu(); }
 function removeFromMenu(id){ menu = menu.filter(m => m.id !== id); saveMenu(); }
 function replaceInMenu(id){
   const i = menu.findIndex(m => m.id === id); if (i < 0) return id;
-  const KIND = isPdj(id) ? BREAKFASTS : RECIPES;
+  const KIND = isCheat(id) ? CHEATS : isPdj(id) ? BREAKFASTS : RECIPES;
   const ids = menu.map(m => m.id), bases = menu.filter(m => m.id !== id).map(m => baseOf(recipeById(m.id)));
   const seen = store.get("seenMenu", []);
   let pool = KIND.filter(r => !ids.includes(r.id) && !removed.includes(r.id) && !seen.includes(r.id));
@@ -2685,7 +3385,7 @@ const PDJ_EMOJI = { "pdj-bol":"🥣","pdj-overnight":"🫐","pdj-oeufs":"🍳","
   "pdj-oeufs-durs":"🥚","pdj-smoothie":"🥤","pdj-porridge-pomme":"🍎","pdj-crepe-proteinee":"🥞","pdj-bol-pomme":"🍏","pdj-pain-perdu":"🍞",
   "pdj-croque-dinde":"🥪","pdj-chakchouka":"🍳","pdj-tartine-cacahuete":"🥜","pdj-tzatziki":"🥒","pdj-tacos":"🌮","pdj-porridge-sale":"🥣",
   "pdj-oeufs-plat":"🍳","pdj-bircher":"🫙","pdj-smoothie-bowl":"🍨" };
-const tileOf = r => { if (r.pdj) return [PDJ_EMOJI[r.id] || "☀️", "#FFF6CC", "#FFD66B"]; const t = TILE[baseOf(r)] || ["🍲", "#EFEFF4", "#D8D8E0"]; return [EMOJI[r.id] || t[0], t[1], t[2]]; };
+const tileOf = r => { if (r.cheat) return [r.e, r.tags.includes("Desserts") ? "#FFE4F0" : "#FFE6D6", r.tags.includes("Desserts") ? "#FF9EC4" : "#FFA27A"]; if (r.pdj) return [PDJ_EMOJI[r.id] || "☀️", "#FFF6CC", "#FFD66B"]; const t = TILE[baseOf(r)] || ["🍲", "#EFEFF4", "#D8D8E0"]; return [EMOJI[r.id] || t[0], t[1], t[2]]; };
 const tileHtml = (r, big) => { const [e, a, b] = tileOf(r); return big
   ? `<div class="cover" style="background:linear-gradient(135deg,${a},${b})"><span class="em">${e}</span></div>`
   : `<div class="tile" style="background:linear-gradient(135deg,${a},${b})">${e}</div>`; };
@@ -2766,6 +3466,16 @@ function updateMini(bump){
   const m = $("mini"); if (!m) return;
   const P = rkind === "pdj", total = P ? totalPdj() : totalMeals(), G = P ? GOAL_PDJ : GOAL, pct = Math.min(100, total / G * 100), missing = G - total;
   m.classList.toggle("show", tab === "recettes" && !pageKind);
+  if (rkind === "cheat") {
+    const n = cheatMenu().length;
+    if (!m.firstChild) m.innerHTML = `<div class="mt"><div class="l1"></div><div class="l2"></div><div class="bar"><i style="width:0"></i></div></div><span class="go">Menu ›</span>`;
+    m.classList.toggle("full", n > 0);
+    m.querySelector(".l1").textContent = n ? `${plural(n, "plaisir")} prévu${n > 1 ? "s" : ""}` : "Aucun plaisir prévu";
+    m.querySelector(".l2").textContent = n ? cheatMenu().map(x => recipeById(x.id).title).join(" · ") : "Le + ajoute la recette à tes courses";
+    requestAnimationFrame(() => { m.querySelector(".bar i").style.width = (n ? 100 : 0) + "%"; });
+    if (bump) { m.classList.remove("bump"); void m.offsetWidth; m.classList.add("bump"); haptic(8); }
+    return;
+  }
   m.classList.toggle("full", missing <= 0);
   if (!m.firstChild) m.innerHTML = `<div class="mt"><div class="l1"></div><div class="l2"></div><div class="bar"><i style="width:0"></i></div></div><span class="go">Menu ›</span>`;
   m.querySelector(".l1").textContent = P ? (missing > 0 ? `Il manque ${plural(missing, "matin")}` : "Petits-déj complets") : missing > 0 ? `Il manque ${missing} repas` : missing === 0 ? "Semaine complète" : `${-missing} repas d'avance`;
@@ -2869,6 +3579,19 @@ function renderMenu(){
         <div class="sect-f">Le chiffre = nombre de matins. Compris dans le budget : ${euro(pdjCost)}.${pdjs.some(m => recipeById(m.id).batch) ? " Les muffins se cuisent à la fin du batch." : ""}</div>`
       : `<div class="group"><button class="row" data-act="addpdj"><div class="main"><div class="ttl">Choisir des petits-déjeuners</div><div class="meta">25 g de protéines environ, 2 à 5 minutes le matin</div></div>${ICON.chev}</button></div>`}
     </div>
+    ${(cm => cm.length ? `<div class="sect">
+      <div class="sect-h"><span>🍔 Plaisirs du week-end</span><button class="act" data-act="addcheat">Ajouter</button></div>
+      <div class="group list-r">${cm.map((m, i) => { const r = recipeById(m.id), n = mealsOf(m); return `
+        <div class="row">
+          <button class="tap" data-open="${r.id}" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:left">
+            ${tileHtml(r)}
+            <div class="main"><div class="ttl">${r.title}</div><div class="meta">${plural(n, "portion")} · ${r.kcal} kcal · ${euro(costOf(r) * n)}</div></div>
+          </button>
+          <div class="stepper mstep"><button data-menun="${r.id}" data-d="-1" aria-label="Une portion de moins">${ICON.minus}</button><span class="val">${n}</span><button data-menun="${r.id}" data-d="1" aria-label="Une portion de plus">${ICON.plus}</button></div>
+          <button class="circle" data-more="${r.id}" aria-label="Plus d'options" style="color:var(--label2);width:28px;height:28px">${ICON.more}</button>
+        </div>`; }).join("")}</div>
+      <div class="sect-f">À cuisiner le jour même, pas pendant le batch. Leurs ingrédients sont dans tes courses.</div></div>`
+      : `<div class="sect"><div class="group"><button class="row" data-act="addcheat"><div class="main"><div class="ttl">🍔 Prévoir un plaisir pour le week-end</div><div class="meta">Burgers, pizzas, tacos, desserts… 900 à 1 200 kcal le repas complet</div></div>${ICON.chev}</button></div></div>`)(cheatMenu())}
     <div class="sect"><div class="group"><button class="row" data-act="onions"><div class="main"><div class="ttl">Oignons frais</div><div class="meta">${FRESH_ONION ? "Le robot les hache en 5 s. Désactive si tu achètes des oignons émincés surgelés." : "Recettes prévues pour des oignons émincés surgelés."}</div></div><span class="switch ${FRESH_ONION ? "on" : ""}"></span></button></div></div>
     <div class="sect"><div class="group"><button class="row" data-act="glass"><div class="main"><div class="ttl">Liquid Glass</div><div class="meta">Le nouveau style d'Apple, en essai</div></div><span class="switch ${document.body.classList.contains("lg") ? "on" : ""}"></span></button></div></div>
     <p class="note" style="margin-top:28px;text-align:center">Version iPhone · 01/12</p>
@@ -2879,6 +3602,8 @@ function renderMenu(){
 /* ---------- RECETTES ---------- */
 let query = "";
 let rkind = store.get("rkind", "repas");
+const CHEAT_FILTERS = ["Tout","Burgers","Poulet","Snacks","Mexicain","Pizzas","Pâtes & gratins","Asiatique","Desserts"];
+let cfilter = "Tout";
 function recipeRow(r, i){
   const on = inMenu(r.id);
   return `<div class="row ${animIn ? "rise" : ""}" style="--i:${Math.min(i, 12)}">
@@ -2901,17 +3626,18 @@ function renderRecipes(){
     </div>`;
     $("q").addEventListener("input", e => { query = e.target.value; renderRecipeList(); });
   }
-  $("rseg").innerHTML = [["repas","🍽️ Repas"],["pdj","☀️ Petits-déj"]].map(([k, l]) => `<button class="${rkind === k ? "on" : ""}" data-rkind="${k}">${l}</button>`).join("");
+  $("rseg").innerHTML = [["repas","🍽️ Repas"],["pdj","☀️ Petits-déj"],["cheat","🍔 Plaisirs"]].map(([k, l]) => `<button class="${rkind === k ? "on" : ""}" data-rkind="${k}">${l}</button>`).join("");
   $("chips").style.display = rkind === "pdj" ? "none" : "";
-  $("chips").innerHTML = FILTERS.map(f => `<button class="chip ${f === filter ? "on" : ""}" data-filter="${f}">${f}</button>`).join("");
+  const CH = rkind === "cheat", F = CH ? CHEAT_FILTERS : FILTERS, cur = CH ? cfilter : filter;
+  $("chips").innerHTML = F.map(f => `<button class="chip ${f === cur ? "on" : ""}" data-filter="${f}">${f}</button>`).join("");
   renderRecipeList();
 }
 function renderRecipeList(){
   const q = norm(query.trim());
-  const P = rkind === "pdj";
-  const list = (P ? BREAKFASTS : RECIPES).filter(r => (P || filter === "Tout" || (r.tags||[]).includes(filter)) && (!q || norm(r.title + " " + r.blurb).includes(q)));
+  const P = rkind === "pdj", CH = rkind === "cheat", f = CH ? cfilter : filter;
+  const list = (CH ? CHEATS : P ? BREAKFASTS : RECIPES).filter(r => (P || f === "Tout" || (r.tags||[]).includes(f)) && (!q || norm(r.title + " " + r.blurb).includes(q)));
   $("rlist").innerHTML = list.map(recipeRow).join("") || `<div class="empty"><div class="e">🔍</div>Aucune recette ne correspond.</div>`;
-  $("rfoot").textContent = P ? `${plural(list.length, "petit-déjeuner")} · 240 à 460 kcal, 16 à 31 g de protéines. Le + ajoute aux matins de la semaine.` : `${plural(list.length, "recette")} · environ 380 à 590 kcal et 36 g de protéines minimum par portion. Le + ajoute au menu.`;
+  $("rfoot").textContent = CH ? `${plural(list.length, "recette")} pour 1 personne, à cuisiner le jour même. Plat : 550 à 850 kcal. Dessert : 330 à 400 kcal. Plat + dessert = 900 à 1 200 kcal, contre 2 000 à 2 500 pour un menu fast-food avec 2 burgers, frites cheddar et dessert.` : P ? `${plural(list.length, "petit-déjeuner")} · 240 à 460 kcal, 16 à 31 g de protéines. Le + ajoute aux matins de la semaine.` : `${plural(list.length, "recette")} · environ 380 à 590 kcal et 36 g de protéines minimum par portion. Le + ajoute au menu.`;
 }
 
 /* ---------- COURSES ---------- */
@@ -3022,11 +3748,13 @@ function renderDetail(){
     <p class="blurb">${r.blurb}</p>
     <div class="stats"><div><b>${r.kcal}</b>kcal</div><div><b>${r.protein} g</b>protéines</div><div><b>${r.minutes}</b>minutes</div><div><b>${euro(costOf(r)).replace(" €","")}</b>€ / portion</div></div>
     <div class="btns" style="margin-top:12px">
-      <button class="btn ${on ? "ok" : "tint"}" data-toggle="${r.id}">${on ? ICON.check + "Au menu" : ICON.plus + "Ajouter au menu"}</button>
+      <button class="btn ${on ? "ok" : "tint"}" data-toggle="${r.id}">${on ? ICON.check + (r.cheat ? "Prévu" : "Au menu") : ICON.plus + (r.cheat ? "Prévoir ce week-end" : "Ajouter au menu")}</button>
       ${on ? `<button class="btn gray" data-replace="${r.id}">${ICON.reload}Remplacer</button>` : `<button class="btn gray" data-act="cook">${ICON.play.replace('class="i"','class="i" style="fill:currentColor;stroke:none"')}${r.pdj ? "Préparer" : "Cuisiner"}</button>`}
     </div>
     <div class="sect">
-      ${r.pdj ? `<div class="group"><div class="row"><div class="main"><div class="ttl">Nombre de matins</div><div class="meta">${r.when} · ${euro(costOf(r) * detailMeals(r))}${on ? " · synchronisé avec le menu" : ""}</div></div>
+      ${r.cheat ? `<div class="group"><div class="row"><div class="main"><div class="ttl">Nombre de portions</div><div class="meta">${euro(costOf(r) * detailMeals(r))}${on ? " · dans tes courses" : ""}</div></div>
+        <div class="stepper mstep"><button data-act="less" aria-label="Une portion de moins">${ICON.minus}</button><span class="val">${detailMeals(r)}</span><button data-act="more" aria-label="Une portion de plus">${ICON.plus}</button></div></div></div>
+      <div class="sect-f">Ingrédients pour ${plural(detailMeals(r), "portion")}. ${r.kcal} kcal par portion.</div>` : r.pdj ? `<div class="group"><div class="row"><div class="main"><div class="ttl">Nombre de matins</div><div class="meta">${r.when} · ${euro(costOf(r) * detailMeals(r))}${on ? " · synchronisé avec le menu" : ""}</div></div>
         <div class="stepper mstep"><button data-act="less" aria-label="Un matin de moins">${ICON.minus}</button><span class="val">${detailMeals(r)}</span><button data-act="more" aria-label="Un matin de plus">${ICON.plus}</button></div></div></div>
       <div class="sect-f">Ingrédients pour ${r.batch ? plural(detailMeals(r), "matin") : "1 matin"}. La liste de courses compte ${plural(detailMeals(r), "matin")}.</div>` : `
       <div class="group"><div class="row"><div class="main"><div class="ttl">Nombre de repas</div><div class="meta">${detailMeals(r) > MAXB ? `${splitBatches(detailMeals(r)).length} fournées (${splitBatches(detailMeals(r)).join("+")})` : "1 fournée"} · ${euro(costOf(r) * detailMeals(r))}${on ? " · synchronisé avec le menu" : ""}</div></div>
@@ -3038,7 +3766,7 @@ function renderDetail(){
         <button class="row ${done ? "done" : ""}" data-chk="${key}"><span class="check">${ICON.check}</span><span class="q">${fmtQty(scale(it.q), it.u)}</span><div class="main"><div class="ttl">${it.n}</div></div></button>`; }).join("")}
     </div></div>`).join("")}
     <div class="sect"><div class="sect-h"><span>Étapes</span></div><div class="group">
-      ${r.steps.map((s, i) => `<div class="row" style="--inset:54px"><span class="num">${i + 1}</span><div class="main"><div class="ttl">${s.title}</div>${s.robot ? `<div class="meta">${fmtTime(s.robot.time)} · ${s.robot.temp === "varoma" ? "120 °C (vapeur)" : s.robot.temp + " °C"} · vitesse ${s.robot.speed}${s.robot.reverse ? " · sens inverse" : ""}</div>` : `<div class="meta">à la main</div>`}</div></div>`).join("")}
+      ${r.steps.map((s, i) => `<div class="row" style="--inset:54px"><span class="num">${i + 1}</span><div class="main"><div class="ttl">${s.title}</div>${s.robot ? `<div class="meta">${fmtTime(s.robot.time)} · ${s.robot.temp === "varoma" ? "120 °C (vapeur)" : s.robot.temp + " °C"} · vitesse ${s.robot.speed}${s.robot.reverse ? " · sens inverse" : ""}</div>` : `<div class="meta">${s.where === "four" ? "au four" : s.where === "poêle" ? "à la poêle" : "à la main"}${s.timer ? " · " + fmtTime(s.timer) : ""}</div>`}</div></div>`).join("")}
     </div></div>
   </div>
   <div class="bottom-cta"><button class="btn fill" data-act="cook">${ICON.play.replace('class="i"','class="i" style="fill:currentColor;stroke:none"')}${r.pdj ? "Commencer" : "Commencer la cuisson"}</button></div>`, r.title);
@@ -3244,7 +3972,7 @@ document.addEventListener("click", async e => {
         ? `<button class="btn gray" data-replace="${id}">${ICON.reload}Remplacer</button>`
         : `<button class="btn gray" data-act="cook">${ICON.play.replace('class="i"','class="i" style="fill:currentColor;stroke:none"')}Cuisiner</button>`;
     });
-    toast(`${added ? "Ajouté" : "Retiré"} · ${isPdj(id) ? `${totalPdj()}/${GOAL_PDJ} matins` : `${totalMeals()}/${GOAL} repas`}`);
+    toast(`${added ? "Ajouté" : "Retiré"} · ${isCheat(id) ? plural(cheatMenu().length, "plaisir") + " prévu" + (cheatMenu().length > 1 ? "s" : "") : isPdj(id) ? `${totalPdj()}/${GOAL_PDJ} matins` : `${totalMeals()}/${GOAL} repas`}`);
     if (tab !== "recettes") renderTab();
     renderTabbar(); updateMini(true); return;
   }
@@ -3259,11 +3987,11 @@ document.addEventListener("click", async e => {
   if ((el = q("[data-replace]"))) { const nid = replaceInMenu(el.dataset.replace); haptic(12); toast("Remplacé"); renderTab(); renderTabbar(); return openRecipe(nid); }
   if ((el = q("[data-menun]"))) {
     const m = menu.find(x => x.id === el.dataset.menun);
-    if (m) { m.meals = Math.max(1, Math.min(isPdj(m.id) ? 14 : 12, mealsOf(m) + +el.dataset.d)); delete m.n; saveMenu(); haptic(); }
+    if (m) { m.meals = Math.max(1, Math.min(isCheat(m.id) ? 6 : isPdj(m.id) ? 14 : 12, mealsOf(m) + +el.dataset.d)); delete m.n; saveMenu(); haptic(); }
     renderTab(); renderTabbar(); return;
   }
   if ((el = q("[data-rkind]"))) { rkind = el.dataset.rkind; store.set("rkind", rkind); haptic(); animIn = true; renderRecipes(); animIn = false; updateMini(); return; }
-  if ((el = q("[data-filter]"))) { filter = el.dataset.filter; store.set("filter", filter); haptic(); animIn = true; renderRecipes(); animIn = false; return; }
+  if ((el = q("[data-filter]"))) { if (rkind === "cheat") cfilter = el.dataset.filter; else { filter = el.dataset.filter; store.set("filter", filter); } haptic(); animIn = true; renderRecipes(); animIn = false; return; }
   if ((el = q("[data-chk]"))) {
     const key = "checked:" + state.recipe.id, list = new Set(store.get(key, []));
     list.has(el.dataset.chk) ? list.delete(el.dataset.chk) : list.add(el.dataset.chk);
@@ -3286,6 +4014,7 @@ document.addEventListener("click", async e => {
   if (act === "glass") { const on = !document.body.classList.contains("lg"); document.body.classList.toggle("lg", on); store.set("glass", on); el.querySelector(".switch").classList.toggle("on", on); haptic(12); requestAnimationFrame(() => placeInd()); return; }
   if (act === "openplan") { haptic(); return openPlan(); }
   if (act === "onions") { store.set("onions", FRESH_ONION ? "surgeles" : "frais"); haptic(12); return location.reload(); }
+  if (act === "addcheat") { rkind = "cheat"; store.set("rkind", rkind); if (pageKind) popPage(); return switchTab("recettes"); }
   if (act === "addpdj") { rkind = "pdj"; store.set("rkind", rkind); if (pageKind) popPage(); return switchTab("recettes"); }
   if (act === "cookplan") return openCook(buildPlan(), true);
   if (act === "cook" && (pageRecipe || state.recipe).pdj) {
@@ -3303,7 +4032,7 @@ document.addEventListener("click", async e => {
     if (stoveTs[k]) stoveCancel(k); else stoveStart(k, st.stove.time, st.title || (st.recipe || "").split(" · ")[0]);
     haptic(12); return renderCook(); }
   if (act === "less" || act === "more") {
-    const r = pageRecipe, v = Math.min(r.pdj ? 14 : 12, Math.max(1, detailMeals(r) + (act === "more" ? 1 : -1)));
+    const r = pageRecipe, v = Math.min(r.cheat ? 6 : r.pdj ? 14 : 12, Math.max(1, detailMeals(r) + (act === "more" ? 1 : -1)));
     const m = menu.find(x => x.id === r.id);
     if (m) { m.meals = v; saveMenu(); } else store.set("want:" + r.id, v);
     haptic(); renderDetail(); renderTabbar(); return;
