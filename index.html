@@ -966,6 +966,253 @@ RECIPES.push(
       { title: "Portionner", text: "Mélange <b>les pâtes</b> et <b>la sauce</b> avant de remplir les boîtes. <b>3 au frigo</b>, le reste <b>au congélateur</b>.", robot: null,
         tip: "Les pâtes boivent la sauce au frigo : au réchauffage, ajoute 1 c. à soupe d'eau." },
     ] }),
+  /* ---------- BURGERS & FRENCH TACOS ----------
+     Batch : on cuit viande, garnitures et sauces le jour J ; pain et montage au moment du repas (3 min). */
+  simple({ id: "burger-cheese", title: "Cheeseburger, oignons confits & potatoes", tags: ["Burgers","Pommes de terre"],
+    blurb: "Le classique de fast-food en version maison : steak 5 %, cheddar fondant, oignons confits, sauce burger et potatoes dorées.",
+    kcal: 580, protein: 42, minutes: 50,
+    ingredients: [
+      { group: "Potatoes", items: [
+        { q: 600, u: "g", n: "pommes de terre en quartiers (avec la peau)" },
+        { q: 1, u: "c. à soupe", n: "huile" },
+        { q: 1, u: "c. à café", n: "paprika + sel" },
+      ]},
+      { group: "Burgers", items: [
+        { q: 4, u: "", n: "pains burger complets" },
+        { q: 500, u: "g", n: "viande hachée 5 % MG" },
+        { q: 4, u: "", n: "tranches de fromage fondu light (type cheddar)" },
+        { q: 150, u: "g", n: "oignons émincés surgelés" },
+        { q: 1, u: "c. à café", n: "huile" },
+        { q: 4, u: "", n: "feuilles de salade + 1 tomate en rondelles" },
+      ]},
+      { group: "Sauce burger", items: [
+        { q: 100, u: "g", n: "fromage blanc 0 %" },
+        { q: 2, u: "c. à soupe", n: "ketchup" },
+        { q: 1, u: "c. à café", n: "moutarde" },
+        { q: 4, u: "", n: "cornichons hachés" },
+      ]},
+    ],
+    steps: [
+      { title: "Potatoes à la vapeur", text: "Verse <b>700 ml d'eau</b> dans le bol. Mets <b>les pommes de terre</b> en quartiers dans le Varoma, pose-le sur le couvercle.",
+        robot: { temp: "varoma", speed: 1, time: 22*60, reverse: false },
+        tip: "Elles doivent être tendres mais tenir : elles finissent dorées à la poêle." },
+      { title: "Oignons confits", text: "Vide l'eau. Mets <b>les oignons</b> et <b>1 c. à café d'huile</b> dans le bol.",
+        robot: { temp: 120, speed: 1, time: 12*60, reverse: true },
+        tip: "Ils doivent être fondants et dorés. Pas assez ? 3 minutes de plus, gobelet retiré." },
+      { title: "Dorer les potatoes", text: "Grande poêle, <b>1 c. à soupe d'huile</b>, feu moyen-vif. Ajoute <b>les pommes de terre</b>, <b>le paprika</b> et le sel. Retourne à mi-temps.",
+        robot: null, timer: 8*60 },
+      { title: "Façonner les steaks", text: "Divise <b>la viande</b> en 4 boules de 125 g. Aplatis-les en galettes un peu plus larges que le pain, 1,5 cm d'épaisseur. Creuse légèrement le centre avec le pouce. Sel, poivre.",
+        robot: null, tip: "Le creux au centre empêche le steak de gonfler en boule à la cuisson." },
+      { title: "Cuire les steaks", text: "Poêle très chaude, sans matière grasse : <b>3 min par face</b>. La dernière minute, pose <b>une tranche de fromage</b> sur chaque steak et couvre pour la faire fondre.",
+        robot: null, timer: 6*60 },
+      { title: "Sauce burger", text: "Dans un bol : <b>le fromage blanc</b>, <b>le ketchup</b>, <b>la moutarde</b> et <b>les cornichons</b> hachés. Mélange.", robot: null },
+      { title: "Portionner", text: "Dans chaque boîte : <b>1 steak au fromage</b>, <b>des oignons confits</b> et <b>des potatoes</b>. La sauce dans un petit pot, les pains dans leur sachet. <b>3 au frigo</b>, le reste <b>au congélateur</b> (les pains se congèlent très bien).", robot: null,
+        tip: "Au repas, 3 minutes : réchauffe la boîte au micro-ondes, toaste le pain 1 min à la poêle, puis monte : sauce, salade, tomate, steak, oignons." },
+    ] }),
+  simple({ id: "smash-burger", title: "Smash burger double cheese", tags: ["Burgers"],
+    blurb: "Deux steaks fins écrasés à la poêle, bords croustillants, oignons grillés dedans, double fromage fondu.",
+    kcal: 470, protein: 44, minutes: 25,
+    ingredients: [
+      { group: "Burgers", items: [
+        { q: 4, u: "", n: "pains burger complets" },
+        { q: 520, u: "g", n: "viande hachée 5 % MG (8 boules de 65 g)" },
+        { q: 8, u: "", n: "tranches de fromage fondu light (type cheddar)" },
+        { q: 100, u: "g", n: "oignons émincés surgelés" },
+        { q: 4, u: "", n: "feuilles de salade + 1 tomate en rondelles" },
+      ]},
+      { group: "Sauce", items: [
+        { q: 6, u: "", n: "cornichons" },
+        { q: 100, u: "g", n: "fromage blanc 0 %" },
+        { q: 1, u: "c. à soupe", n: "ketchup" },
+        { q: 1, u: "c. à café", n: "moutarde + 1 pincée de paprika" },
+      ]},
+    ],
+    steps: [
+      { title: "Sauce", text: "Mets <b>les cornichons</b> dans le bol.",
+        robot: { temp: 0, speed: 5, time: 3, reverse: false } },
+      { title: "Lier la sauce", text: "Ajoute <b>le fromage blanc</b>, <b>le ketchup</b>, <b>la moutarde</b> et <b>le paprika</b>. Verse dans un petit pot.",
+        robot: { temp: 0, speed: 3, time: 10, reverse: false } },
+      { title: "Smasher", text: "Poêle <b>très chaude</b>, sans matière grasse. Pose 3 ou 4 <b>boules de viande</b>, une petite poignée d'<b>oignons</b> sur chacune, puis écrase-les très fines avec le fond d'une casserole (une feuille de papier cuisson entre les deux). Sel. <b>2 min</b>.",
+        robot: null, timer: 2*60, tip: "Ne touche à rien pendant ces 2 minutes : c'est là que se forme la croûte." },
+      { title: "Retourner et fondre", text: "Retourne chaque steak, oignons en dessous, et pose <b>une tranche de fromage</b>. <b>1 min</b>, puis réserve. Recommence avec les boules restantes.",
+        robot: null, timer: 60 },
+      { title: "Portionner", text: "Dans chaque boîte : <b>2 steaks</b> l'un sur l'autre. Sauce à part, pains dans leur sachet. <b>3 au frigo</b>, le reste <b>au congélateur</b>.", robot: null,
+        tip: "Au repas : steaks 1 min au micro-ondes, pain toasté 1 min, puis sauce, salade, tomate, steaks." },
+    ] }),
+  simple({ id: "burger-bbq", title: "Burger barbecue, oignons caramélisés & croustillant", tags: ["Burgers","Sauce"],
+    blurb: "Steak, fromage fondu, allumettes de volaille croustillantes à la place du bacon, oignons au miel et sauce barbecue maison.",
+    kcal: 490, protein: 43, minutes: 35,
+    ingredients: [
+      { group: "Burgers", items: [
+        { q: 4, u: "", n: "pains burger complets" },
+        { q: 500, u: "g", n: "viande hachée 5 % MG" },
+        { q: 4, u: "", n: "tranches de fromage fondu light (type cheddar)" },
+        { q: 100, u: "g", n: "allumettes de volaille fumées" },
+        { q: 4, u: "", n: "feuilles de salade" },
+      ]},
+      { group: "Oignons caramélisés", items: [
+        { q: 200, u: "g", n: "oignons émincés surgelés" },
+        { q: 1, u: "c. à soupe", n: "huile" },
+        { q: 1, u: "c. à café", n: "miel + 1 c. à soupe de vinaigre de cidre" },
+      ]},
+      { group: "Sauce barbecue", items: [
+        { q: 4, u: "c. à soupe", n: "ketchup" },
+        { q: 1, u: "c. à café", n: "paprika fumé" },
+        { q: 1, u: "c. à café", n: "miel + 1 c. à café de moutarde" },
+      ]},
+    ],
+    steps: [
+      { title: "Oignons", text: "Mets <b>les oignons</b> et <b>l'huile</b> dans le bol.",
+        robot: { temp: 120, speed: 1, time: 10*60, reverse: true } },
+      { title: "Caraméliser", text: "Ajoute <b>le miel</b> et <b>le vinaigre</b>.",
+        robot: { temp: 100, speed: 1, time: 3*60, reverse: true },
+        tip: "Gobelet retiré : le jus s'évapore et les oignons deviennent collants, comme une confiture." },
+      { title: "Sauce barbecue", text: "Dans un bol : <b>le ketchup</b>, <b>le paprika fumé</b>, <b>le miel</b> et <b>la moutarde</b>. Mélange.", robot: null },
+      { title: "Allumettes croustillantes", text: "Poêle chaude, sans matière grasse : <b>les allumettes</b> jusqu'à ce qu'elles soient dorées. Réserve sur du papier absorbant.",
+        robot: null, timer: 4*60 },
+      { title: "Cuire les steaks", text: "Façonne <b>4 steaks</b> de 125 g, creusés au centre. Même poêle, <b>3 min par face</b>. La dernière minute : <b>une tranche de fromage</b> sur chacun, couvercle.",
+        robot: null, timer: 6*60 },
+      { title: "Portionner", text: "Dans chaque boîte : <b>1 steak</b>, <b>les oignons</b> et <b>les allumettes</b>. Sauce dans un petit pot, pains dans leur sachet. <b>3 au frigo</b>, le reste <b>au congélateur</b>.", robot: null,
+        tip: "Au repas : boîte 1 min 30 au micro-ondes, pain toasté, puis sauce barbecue, salade, steak, oignons, allumettes." },
+    ] }),
+  simple({ id: "burger-poulet", title: "Burger poulet croustillant & coleslaw", tags: ["Burgers"],
+    blurb: "Poulet pané aux flocons d'avoine, doré à la poêle, coleslaw crémeux et sauce moutarde-miel. Le plus protéiné des burgers.",
+    kcal: 500, protein: 45, minutes: 35,
+    ingredients: [
+      { group: "Poulet pané", items: [
+        { q: 550, u: "g", n: "filets de poulet" },
+        { q: 60, u: "g", n: "flocons d'avoine" },
+        { q: 1, u: "c. à café", n: "paprika + ail en poudre + sel" },
+        { q: 1, u: "", n: "œuf" },
+        { q: 1.5, u: "c. à soupe", n: "huile" },
+      ]},
+      { group: "Coleslaw & sauce", items: [
+        { q: 200, u: "g", n: "carottes" },
+        { q: 120, u: "g", n: "fromage blanc 0 %" },
+        { q: 1, u: "c. à soupe", n: "moutarde" },
+        { q: 1, u: "c. à café", n: "miel" },
+        { q: 150, u: "g", n: "concombre (½) en rondelles" },
+      ]},
+      { group: "Montage", items: [
+        { q: 4, u: "", n: "pains burger complets" },
+        { q: 4, u: "", n: "feuilles de salade" },
+      ]},
+    ],
+    steps: [
+      { title: "Chapelure", text: "Mets <b>les flocons d'avoine</b>, <b>le paprika</b>, <b>l'ail</b> et le sel dans le bol. Verse dans une assiette.",
+        robot: { temp: 0, speed: 8, time: 10, reverse: false },
+        tip: "Les flocons mixés font une chapelure plus croustillante que la panure classique, et sans friture." },
+      { title: "Paner", text: "Coupe chaque <b>filet de poulet</b> en deux dans l'épaisseur. Bats <b>l'œuf</b> dans une assiette creuse. Passe chaque morceau dans l'œuf, puis dans la chapelure en appuyant.", robot: null },
+      { title: "Cuire le poulet", text: "Poêle, <b>1 c. à soupe d'huile</b>, feu moyen : <b>4 min par face</b>. Fais-le en 2 fournées, avec ½ c. d'huile pour la seconde.",
+        robot: null, timer: 8*60, tip: "Le poulet doit être blanc à cœur. Un doute ? Coupe le plus épais morceau." },
+      { title: "Coleslaw", text: "Essuie le bol. Mets <b>les carottes</b> en morceaux.",
+        robot: { temp: 0, speed: 5, time: 5, reverse: false } },
+      { title: "Lier le coleslaw", text: "Ajoute <b>40 g de fromage blanc</b>, <b>1 c. à café de moutarde</b> et une pincée de sel. Verse dans un bocal.",
+        robot: { temp: 0, speed: 2, time: 10, reverse: true } },
+      { title: "Sauce moutarde-miel", text: "Dans un bol : le reste du <b>fromage blanc</b>, de <b>la moutarde</b> et <b>le miel</b>. Mélange.", robot: null },
+      { title: "Portionner", text: "Le poulet dans les boîtes, le coleslaw et la sauce dans des pots, les pains dans leur sachet. <b>3 au frigo</b>, le reste <b>au congélateur</b>.", robot: null,
+        tip: "Au repas : réchauffe le poulet 2 min par face à la poêle, pas au micro-ondes, sinon la panure ramollit. Puis sauce, salade, poulet, coleslaw, concombre." },
+    ] }),
+  simple({ id: "tacos-poulet", title: "French tacos poulet curry", tags: ["Tacos","Pommes de terre","Épicé"],
+    blurb: "Tortilla pliée et grillée, poulet au curry, frites dorées et sauce fromagère maison. Deux fois moins calorique qu'au snack.",
+    kcal: 510, protein: 44, minutes: 45,
+    ingredients: [
+      { group: "Garniture", items: [
+        { q: 400, u: "g", n: "pommes de terre en frites de 1 cm" },
+        { q: 1, u: "c. à soupe", n: "huile (frites)" },
+        { q: 500, u: "g", n: "filets de poulet en petits dés" },
+        { q: 100, u: "g", n: "oignons émincés surgelés" },
+        { q: 1, u: "c. à café", n: "huile" },
+        { q: 2, u: "c. à café", n: "curry + sel" },
+      ]},
+      { group: "Sauce fromagère", items: [
+        { q: 150, u: "g", n: "fromage blanc 0 %" },
+        { q: 4, u: "", n: "tranches de fromage fondu light (type cheddar)" },
+        { q: 50, u: "ml", n: "lait demi-écrémé" },
+      ]},
+      { group: "Montage", items: [ { q: 4, u: "", n: "grandes tortillas de blé (25 à 30 cm)" } ]},
+    ],
+    steps: [
+      { title: "Frites à la vapeur", text: "Verse <b>700 ml d'eau</b> dans le bol. Mets <b>les frites</b> dans le Varoma, pose-le sur le couvercle.",
+        robot: { temp: "varoma", speed: 1, time: 18*60, reverse: false } },
+      { title: "Poulet au curry", text: "Vide l'eau. Mets <b>les oignons</b>, <b>l'huile</b>, <b>le poulet</b>, <b>le curry</b> et le sel dans le bol.",
+        robot: { temp: 120, speed: 1, time: 10*60, reverse: true }, tip: "Réserve dans un plat. Pas besoin de laver le bol." },
+      { title: "Sauce fromagère", text: "Mets <b>le fromage blanc</b>, <b>les tranches de fromage</b> déchirées et <b>le lait</b> dans le bol.",
+        robot: { temp: 90, speed: 3, time: 4*60, reverse: false },
+        tip: "Elle doit être lisse et nappante. Elle épaissit en refroidissant." },
+      { title: "Dorer les frites", text: "Grande poêle, <b>1 c. à soupe d'huile</b>, feu moyen-vif. <b>Les frites</b> et une pincée de sel, retourne à mi-temps.",
+        robot: null, timer: 8*60 },
+      { title: "Monter les tacos", text: "Au centre de chaque <b>tortilla</b> : 1 c. à soupe de <b>sauce</b>, <b>le poulet</b>, <b>les frites</b>, puis encore de la sauce. Replie les 4 bords vers le centre pour former un rectangle bien fermé.", robot: null },
+      { title: "Portionner", text: "Emballe chaque tacos dans du papier alu. <b>3 au frigo</b>, le reste <b>au congélateur</b>.", robot: null,
+        tip: "Au repas : poêle sèche à feu moyen, côté pliure en dessous, <b>4 min par face</b> en appuyant avec une casserole. Du congélateur : décongèle la veille au frigo." },
+    ] }),
+  simple({ id: "tacos-boeuf", title: "French tacos bœuf haché & sauce fromagère", tags: ["Tacos","Pommes de terre","Épicé"],
+    blurb: "Le tacos du snack : viande hachée épicée, frites, sauce fromagère qui coule. Version allégée et rassasiante.",
+    kcal: 510, protein: 39, minutes: 45,
+    ingredients: [
+      { group: "Garniture", items: [
+        { q: 400, u: "g", n: "pommes de terre en frites de 1 cm" },
+        { q: 1, u: "c. à soupe", n: "huile (frites)" },
+        { q: 450, u: "g", n: "viande hachée 5 % MG" },
+        { q: 100, u: "g", n: "oignons émincés surgelés" },
+        { q: 1, u: "c. à café", n: "huile" },
+        { q: 1, u: "c. à café", n: "cumin + 1 c. à café de paprika + sel" },
+      ]},
+      { group: "Sauce fromagère", items: [
+        { q: 150, u: "g", n: "fromage blanc 0 %" },
+        { q: 4, u: "", n: "tranches de fromage fondu light (type cheddar)" },
+        { q: 50, u: "ml", n: "lait demi-écrémé" },
+      ]},
+      { group: "Montage", items: [ { q: 4, u: "", n: "grandes tortillas de blé (25 à 30 cm)" } ]},
+    ],
+    steps: [
+      { title: "Frites à la vapeur", text: "Verse <b>700 ml d'eau</b> dans le bol. Mets <b>les frites</b> dans le Varoma, pose-le sur le couvercle.",
+        robot: { temp: "varoma", speed: 1, time: 18*60, reverse: false } },
+      { title: "Viande épicée", text: "Vide l'eau. Mets <b>les oignons</b>, <b>l'huile</b>, <b>la viande</b>, <b>le cumin</b>, <b>le paprika</b> et le sel dans le bol.",
+        robot: { temp: 120, speed: 1, time: 8*60, reverse: true }, tip: "Réserve dans un plat. Pas besoin de laver le bol." },
+      { title: "Sauce fromagère", text: "Mets <b>le fromage blanc</b>, <b>les tranches de fromage</b> déchirées et <b>le lait</b> dans le bol.",
+        robot: { temp: 90, speed: 3, time: 4*60, reverse: false } },
+      { title: "Dorer les frites", text: "Grande poêle, <b>1 c. à soupe d'huile</b>, feu moyen-vif. <b>Les frites</b> et une pincée de sel, retourne à mi-temps.",
+        robot: null, timer: 8*60 },
+      { title: "Monter les tacos", text: "Au centre de chaque <b>tortilla</b> : 1 c. à soupe de <b>sauce</b>, <b>la viande</b>, <b>les frites</b>, puis encore de la sauce. Replie les 4 bords vers le centre pour former un rectangle bien fermé.", robot: null },
+      { title: "Portionner", text: "Emballe chaque tacos dans du papier alu. <b>3 au frigo</b>, le reste <b>au congélateur</b>.", robot: null,
+        tip: "Au repas : poêle sèche à feu moyen, côté pliure en dessous, <b>4 min par face</b> en appuyant avec une casserole." },
+    ] }),
+  simple({ id: "tacos-mixte", title: "French tacos façon cordon bleu", tags: ["Tacos","Pommes de terre"],
+    blurb: "Poulet, blanc de dinde et double fromage fondu, comme un cordon bleu, mais sans panure ni friture.",
+    kcal: 515, protein: 43, minutes: 45,
+    ingredients: [
+      { group: "Garniture", items: [
+        { q: 400, u: "g", n: "pommes de terre en frites de 1 cm" },
+        { q: 1, u: "c. à soupe", n: "huile (frites)" },
+        { q: 300, u: "g", n: "filets de poulet en petits dés" },
+        { q: 120, u: "g", n: "blanc de dinde (6 tranches) en lanières" },
+        { q: 1, u: "c. à café", n: "huile" },
+        { q: 1, u: "c. à café", n: "paprika + ail en poudre + sel" },
+        { q: 4, u: "", n: "tranches de fromage fondu light (pour le montage)" },
+      ]},
+      { group: "Sauce fromagère", items: [
+        { q: 150, u: "g", n: "fromage blanc 0 %" },
+        { q: 4, u: "", n: "tranches de fromage fondu light (type cheddar)" },
+        { q: 50, u: "ml", n: "lait demi-écrémé" },
+      ]},
+      { group: "Montage", items: [ { q: 4, u: "", n: "grandes tortillas de blé (25 à 30 cm)" } ]},
+    ],
+    steps: [
+      { title: "Frites à la vapeur", text: "Verse <b>700 ml d'eau</b> dans le bol. Mets <b>les frites</b> dans le Varoma, pose-le sur le couvercle.",
+        robot: { temp: "varoma", speed: 1, time: 18*60, reverse: false } },
+      { title: "Poulet", text: "Vide l'eau. Mets <b>l'huile</b>, <b>le poulet</b>, <b>le paprika</b>, <b>l'ail</b> et le sel dans le bol.",
+        robot: { temp: 120, speed: 1, time: 9*60, reverse: true } },
+      { title: "Ajouter la dinde", text: "Ajoute <b>le blanc de dinde</b> en lanières, puis réserve le tout dans un plat.",
+        robot: { temp: 100, speed: 1, time: 60, reverse: true } },
+      { title: "Sauce fromagère", text: "Mets <b>le fromage blanc</b>, <b>4 tranches de fromage</b> déchirées et <b>le lait</b> dans le bol.",
+        robot: { temp: 90, speed: 3, time: 4*60, reverse: false } },
+      { title: "Dorer les frites", text: "Grande poêle, <b>1 c. à soupe d'huile</b>, feu moyen-vif. <b>Les frites</b> et une pincée de sel, retourne à mi-temps.",
+        robot: null, timer: 8*60 },
+      { title: "Monter les tacos", text: "Au centre de chaque <b>tortilla</b> : de la <b>sauce</b>, <b>la viande</b>, <b>1 tranche de fromage</b>, <b>les frites</b>, puis encore de la sauce. Replie les 4 bords vers le centre pour former un rectangle bien fermé.", robot: null },
+      { title: "Portionner", text: "Emballe chaque tacos dans du papier alu. <b>3 au frigo</b>, le reste <b>au congélateur</b>.", robot: null,
+        tip: "Au repas : poêle sèche à feu moyen, côté pliure en dessous, <b>4 min par face</b> en appuyant avec une casserole. Le fromage du milieu doit filer." },
+    ] }),
   simple({ id: "poulet-herbes", title: "Poulet citron-thym, semoule aux herbes", tags: ["Semoule","Vapeur"],
     blurb: "Léger et frais. Poulet vapeur, courgettes, semoule citronnée.",
     kcal: 450, protein: 44, minutes: 35,
@@ -1790,6 +2037,9 @@ const PRODUCTS = {
   chocolatnoir:{kw:"chocolat noir pâtissier",must:["chocolat"],not:/bio|lait|blanc/i,fb:10},
   pommes:{kw:"pommes",must:["pomme"],not:/terre|compote|jus|bio|chips/i,fb:2.5},
   concombre:{kw:"concombre",must:["concombre"],not:/bio/i,fb:3},
+  painburger:{kw:"pains burger complets",must:["burger"],not:/bio|brioch|géant|xxl/i,fb:4.5},
+  salade:{kw:"salade iceberg",must:["salade","iceberg"],any:true,not:/bio|composée|sachet|piémontaise|taboul/i,fb:2.5},
+  tomates:{kw:"tomates rondes",must:["tomate"],not:/cerise|pulpe|concass|séch|bio|coulis|sauce|ketchup|farcie/i,fb:2.8},
   cacahuete:{kw:"beurre de cacahuète",must:["cacahu"],not:/bio|crunchy/i,fb:8},
 };
 /* kg (ou L) pour 4 portions, + extra en € */
@@ -1842,6 +2092,13 @@ const PARTS = {
   "fajitas":{boeuf5:.55,oignons:.15,poivrons:.5,pulpe:.2,riz:.24,extra:.7},
   "couscous-merguez":{poulet:.4,merguez:.3,oignons:.15,carottes:.25,courgettes:.5,poischiches:.24,pulpe:.4,semoule:.22,extra:.5},
   "goulash":{boeuf5:.55,pdt:.7,poivrons:.3,pulpe:.4,oignons:.15,extra:.4},
+  "burger-cheese":{boeuf5:.5,painburger:.3,fromagelight:.08,oignons:.15,fromageblanc:.1,salade:.1,tomates:.15,pdt:.6,extra:.6},
+  "smash-burger":{boeuf5:.52,painburger:.3,fromagelight:.16,oignons:.1,fromageblanc:.1,salade:.1,tomates:.15,extra:.5},
+  "burger-bbq":{boeuf5:.5,painburger:.3,fromagelight:.08,dindefumee:.1,oignons:.2,salade:.1,extra:.7},
+  "burger-poulet":{poulet:.55,avoine:.06,painburger:.3,fromageblanc:.12,carottes:.2,concombre:.15,salade:.1,extra:.5},
+  "tacos-poulet":{poulet:.5,tortillas:.28,pdt:.4,fromageblanc:.15,fromagelight:.08,oignons:.1,extra:.5},
+  "tacos-boeuf":{boeuf5:.45,tortillas:.28,pdt:.4,fromageblanc:.15,fromagelight:.08,oignons:.1,extra:.5},
+  "tacos-mixte":{poulet:.3,blancdinde:.12,tortillas:.28,pdt:.4,fromageblanc:.15,fromagelight:.16,extra:.5},
   "goulash-pates":{boeuf5:.55,pates:.2,poivrons:.3,pulpe:.6,oignons:.15,extra:.4},
   "poulet-herbes":{poulet:.6,courgettes:.75,carottes:.25,semoule:.24,fromageblanc:.2,extra:.9},
   "pates-pesto":{poulet:.55,tomcerises:.25,fromageblanc:.15,pates:.28,extra:1},
@@ -2049,7 +2306,7 @@ async function refreshPrices(){
 /* =====================================================================
    LISTE DE COURSES DU MENU  +  PANIER CARREFOUR
    ===================================================================== */
-const COVERED = /poulet|dinde|porc|merguez|hach|riz|semoule|p[aâ]tes|spaghetti|penne|orzo|pulpe|tomate|haricots|pois chiches|lentilles|oignon|poivron|pommes? de terre|courgette|carotte|champignon|[eé]pinard|chou|petits pois|ma[iï]s|fromage blanc|coco|cr[eè]me|olive|parmesan|emmental|brocoli|chorizo|patate|saucisse|allumette|ananas|cacahu|^eau|bouillon bouillant/i;
+const COVERED = /pains? burger|salade|fromage fondu|tortilla|avoine|concombre|allumettes|blanc de dinde|poulet|dinde|porc|merguez|hach|riz|semoule|p[aâ]tes|spaghetti|penne|orzo|pulpe|tomate|haricots|pois chiches|lentilles|oignon|poivron|pommes? de terre|courgette|carotte|champignon|[eé]pinard|chou|petits pois|ma[iï]s|fromage blanc|coco|cr[eè]me|olive|parmesan|emmental|brocoli|chorizo|patate|saucisse|allumette|ananas|cacahu|^eau|bouillon bouillant/i;
 const PDJ_COVERED = /avoine|[oœ]e?ufs?|banane|fruits rouges|pain|dinde|^eau|tortilla|fromage light|cacahu|compote|farine|chocolat|pomme|concombre|[eé]pinard|emmental|parmesan|haricots|ma[iï]s|pulpe|poivron|tomates cerises/i;
 /* prix moyen estimé d'un paquet en drive (marque distributeur), pour les ingrédients du placard à racheter */
 const PANTRY_PRICE = [
@@ -2060,7 +2317,7 @@ const PANTRY_PRICE = [
   [/moutarde à l'ancienne/i, 1.50, "pot"], [/moutarde/i, 1.00, "pot"], [/[oœ]e?ufs?/i, 1.90, "boîte de 6"],
   [/curry vert/i, 2.50, "pot"], [/pesto/i, 1.80, "pot"], [/raisins secs/i, 1.50, "sachet"], [/abricots/i, 2.80, "sachet"],
   [/huître/i, 2.50, "flacon"], [/soja/i, 1.80, "flacon"], [/sucre$/i, 1.30, "1 kg"], [/vinaigre de cidre/i, 1.20, "bouteille"],
-  [/vinaigre/i, 0.80, "bouteille"], [/harissa/i, 1.30, "tube"], [/cacao/i, 2.50, "boîte"],
+  [/vinaigre/i, 0.80, "bouteille"], [/harissa/i, 1.30, "tube"], [/cornichon/i, 1.50, "bocal"], [/cacao/i, 2.50, "boîte"],
   [/./, 1.60, "pot d'épices"]   // cumin, curry, paprika, origan, thym, laurier, muscade, cannelle…
 ];
 const pantryPrice = n => { const e = PANTRY_PRICE.find(([re]) => re.test(n)); return { price: e[1], pack: e[2] }; };
@@ -2228,7 +2485,7 @@ function buildPlan(list, opts){
       text: "Vide le bol dans les boîtes, rince à l'eau chaude : on passe aux petits-déjeuners." });
     r.steps.forEach(st => robotSeq.push(Object.assign({}, st, { recipe: `Petit-déj · ${r.title} · ${n} matins`, src: r.id, factor: n / r.base, run: r.id + "#pdj" })));
   });
-  const dur = s => (s.robot ? s.robot.time / 60 : 0) + (s.robot ? 0 : 3);
+  const dur = s => s.robot ? s.robot.time / 60 : Math.max(3, (s.timer || 0) / 60 + 1);   // étape à la main ou à la poêle : son minuteur + 1 min, 3 min minimum
   let minutes;
   if (stoveRun) {
     /* fusion dans le temps : chaque action casserole est placée quand la précédente est finie */
@@ -2413,7 +2670,7 @@ const TILE = {
 const EMOJI = {
   "chili":"🫘","poulet":"🍗","couscous-poulet":"🥘","boulettes-orientales":"🧆","tajine-citron":"🫒","tikka":"🍛",
   "dinde-moutarde":"🦃","bolo":"🍝","basquaise":"🫑","coco-pois-chiches":"🥥","porc-caramel":"🥢","parmentier":"🥔",
-  "dahl":"🍲","yassa":"🧅","fajitas":"🌮","couscous-merguez":"🥘","goulash":"🫕","goulash-pates":"🍝","poulet-herbes":"🥒","pates-pesto":"🍃",
+  "dahl":"🍲","yassa":"🧅","fajitas":"🌮","couscous-merguez":"🥘","goulash":"🫕","goulash-pates":"🍝","burger-cheese":"🍔","smash-burger":"🍔","burger-bbq":"🍔","burger-poulet":"🍔","tacos-poulet":"🌯","tacos-boeuf":"🌯","tacos-mixte":"🌯","poulet-herbes":"🥒","pates-pesto":"🍃",
   "cantonais":"🍚","chili-dinde":"🌽","kefta-poulet":"🍢","chermoula":"🧄","tajine-dinde":"🍑","pilaf-semoule":"🫛",
   "gingembre-brocolis":"🥦","kra-pao":"🌿","risotto":"🍄","tandoori":"🫓","jambalaya":"🌶️","aigre-douce":"🍍",
   "curry-vert":"🌱","satay":"🥜","blanquette":"🥕","one-pot-epinards":"🥬","carbo-legere":"🥓","arrabbiata":"🍅",
@@ -2438,7 +2695,7 @@ const recipeById = id => ALL.find(r => r.id === id);
 const plural = (n, w) => `${n} ${w}${n > 1 ? "s" : ""}`;
 const hm = min => min >= 60 ? `${Math.floor(min/60)} h ${String(min%60).padStart(2,"0")}` : `${min} min`;
 
-const FILTERS = ["Tout","Semoule","Riz","Pâtes","Pommes de terre","Lentilles","Vapeur","Épicé","Sauce"];
+const FILTERS = ["Tout","Burgers","Tacos","Semoule","Riz","Pâtes","Pommes de terre","Lentilles","Vapeur","Épicé","Sauce"];
 let filter = store.get("filter","Tout");
 
 /* ---------- toast & feuille d'actions ---------- */
@@ -2614,7 +2871,7 @@ function renderMenu(){
     </div>
     <div class="sect"><div class="group"><button class="row" data-act="onions"><div class="main"><div class="ttl">Oignons frais</div><div class="meta">${FRESH_ONION ? "Le robot les hache en 5 s. Désactive si tu achètes des oignons émincés surgelés." : "Recettes prévues pour des oignons émincés surgelés."}</div></div><span class="switch ${FRESH_ONION ? "on" : ""}"></span></button></div></div>
     <div class="sect"><div class="group"><button class="row" data-act="glass"><div class="main"><div class="ttl">Liquid Glass</div><div class="meta">Le nouveau style d'Apple, en essai</div></div><span class="switch ${document.body.classList.contains("lg") ? "on" : ""}"></span></button></div></div>
-    <p class="note" style="margin-top:28px;text-align:center">Version iPhone · 30/11</p>
+    <p class="note" style="margin-top:28px;text-align:center">Version iPhone · 01/12</p>
   </div>`;
   requestAnimationFrame(() => requestAnimationFrame(() => { const c = $("home").querySelector(".fgc"); if (c) c.style.strokeDashoffset = c.dataset.off; }));
 }
