@@ -1867,8 +1867,8 @@ const PATE_STEPS = [
 const CHEATS = [
   /* ===== BURGERS ===== */
   C("ch-bigmac", "🍔", "Le Big Mac maison", ["Burgers"],
-    "Double steak, sauce Big Mac maison, cheddar, oignons et cornichons, avec ses frites. Le goût du vrai, plus léger que le menu du drive.",
-    770, 51, 30, 0.6,
+    "Double steak, sauce Big Mac maison, cheddar, oignons et cornichons, avec ses frites (le burger seul : 620 kcal). Le goût du vrai, plus léger que le menu du drive.",
+    800, 51, 30, 0.6,
     [ { group: "Burger", items: [
         CI(1, "", "pain burger + 1 talon de pain burger (étage du milieu)", "painburger", 0.11),
         CI(140, "g", "viande hachée 5 % MG (2 steaks fins de 70 g)", "boeuf5"),
@@ -1877,12 +1877,15 @@ const CHEATS = [
         CI(1, "c. à soupe", "oignon frais très finement haché"),
         CI(3, "", "rondelles de cornichon") ]},
       { group: "Sauce Big Mac", items: [
-        CI(30, "g", "fromage blanc 0 %", "fromageblanc"),
-        CI(1, "c. à café", "mayonnaise allégée + 1 c. à café de ketchup + ½ c. à café de moutarde"),
-        CI(1, "", "cornichon haché + 1 pincée de paprika") ]},
+        CI(1, "c. à soupe", "mayonnaise allégée"),
+        CI(20, "g", "fromage blanc 0 %", "fromageblanc"),
+        CI(1, "", "cornichon très finement haché + 1 c. à café du jus du bocal"),
+        CI(0.5, "c. à café", "moutarde + ½ c. à café de sucre"),
+        CI(1, "pincée", "paprika + ail en poudre + oignon en poudre") ]},
       { group: "À côté", items: [ FRITES(120) ]} ],
     [ FRITES_STEP(120),
-      CS("Sauce", "Mélange <b>le fromage blanc</b>, <b>la mayonnaise</b>, <b>le ketchup</b>, <b>la moutarde</b>, <b>le cornichon haché</b> et <b>le paprika</b>. Garde au frais."),
+      CS("Sauce", "Mélange <b>la mayonnaise</b>, <b>le fromage blanc</b>, <b>le cornichon</b> et son jus, <b>la moutarde</b>, <b>le sucre</b> et les épices. Laisse reposer au frais pendant la cuisson.", null,
+        "Le goût Big Mac vient du trio mayonnaise, cornichon sucré-acide et paprika. Le repos de 15 min mélange les saveurs : goûte après, pas avant."),
       CS("Steaks fins", "Forme 2 boules de 70 g et écrase-les en galettes très fines, plus larges que le pain. Sel, poivre."),
       CS("Cuire", "Poêle très chaude sans matière grasse : <b>2 min par face</b>. Pose <b>le cheddar</b> sur un des steaks la dernière minute.", 4*60, null, null, POELE),
       CS("Monter", "Toaste les pains 1 min à la poêle. De bas en haut : pain, sauce, salade, oignon, steak au cheddar, <b>talon du milieu</b>, sauce, salade, cornichons, steak, chapeau. Sers avec les frites.") ]),
@@ -1977,39 +1980,36 @@ const CHEATS = [
       CS("Monter", "Pain toasté, sauce, salade, tomate, oignon, steak à l'emmental, sauce, chapeau. Avec les frites.") ]),
 
   /* ===== POULET & SNACKS ===== */
-  C("ch-nuggets", "🍗", "Nuggets croustillants & sauce barbecue", ["Poulet","Snacks"],
-    "Neuf nuggets panés aux corn flakes, cuits au four, avec frites et sauce barbecue. Comme la boîte de 9, en mieux.",
-    690, 52, 35, 0.4,
-    [ { group: "Nuggets", items: [
-        CI(180, "g", "filet de poulet en 9 morceaux", "poulet"),
-        CI(30, "g", "corn flakes nature écrasés", "cornflakes"),
-        CI(1, "", "œuf battu", "oeufs", 0.05),
-        CI(1, "c. à café", "huile + paprika + ail en poudre + sel") ]},
-      { group: "À côté", items: [ FRITES(150), CI(2, "c. à soupe", "sauce barbecue") ]} ],
-    [ FRITES_STEP(150),
-      CS("Paner", "Passe <b>les morceaux de poulet</b> dans <b>l'œuf</b>, puis dans <b>les corn flakes</b> mélangés aux épices."),
-      CS("Cuire", "Sur une plaque avec du papier cuisson, un filet d'<b>huile</b> dessus : <b>15 min</b> à 220 °C, retourne à mi-cuisson.", 15*60, null, null, FOUR),
-      CS("Servir", "Avec les frites et <b>la sauce barbecue</b>.") ]),
-
-  C("ch-tenders", "🌶️", "Tenders épicés façon KFC & coleslaw", ["Poulet","Snacks"],
-    "Aiguillettes panées piquantes, coleslaw crémeux et frites. Le bucket, version raisonnable.",
-    690, 58, 35, 0.4,
-    [ { group: "Tenders", items: [
-        CI(200, "g", "filet de poulet en lanières", "poulet"),
-        CI(30, "g", "corn flakes nature écrasés", "cornflakes"),
-        CI(1, "", "œuf battu", "oeufs", 0.05),
-        CI(1, "c. à café", "paprika + piment de Cayenne + ail en poudre + sel"),
-        CI(1, "c. à café", "huile") ]},
-      { group: "Coleslaw", items: [
-        CI(80, "g", "carottes râpées", "carottes"),
-        CI(30, "g", "fromage blanc 0 %", "fromageblanc"),
-        CI(1, "c. à café", "mayonnaise allégée + 1 c. à café de vinaigre") ]},
+  C("ch-chevre-miel", "🐐", "Burger chèvre-miel & oignons confits", ["Burgers"],
+    "Steak épais, chèvre fondu au miel, oignons confits, roquette. Le burger de bistrot, avec ses frites.",
+    770, 51, 35, 0.5,
+    [ { group: "Burger", items: [
+        CI(1, "", "pain burger", "painburger", 0.075),
+        CI(150, "g", "viande hachée 5 % MG", "boeuf5"),
+        CI(40, "g", "bûche de chèvre (2 rondelles épaisses)", "chevre"),
+        CI(1, "c. à café", "miel"),
+        CI(60, "g", "oignons émincés surgelés", "oignons"),
+        CI(1, "c. à café", "huile"),
+        CI(1, "", "poignée de salade ou de roquette", "salade", 0.02) ]},
       { group: "À côté", items: [ FRITES(120) ]} ],
     [ FRITES_STEP(120),
-      CS("Paner", "Passe <b>les lanières de poulet</b> dans <b>l'œuf</b>, puis dans <b>les corn flakes</b> mélangés aux épices."),
-      CS("Cuire", "Plaque avec papier cuisson, filet d'<b>huile</b> : <b>15 min</b> à 220 °C, retourne à mi-cuisson.", 15*60, null, null, FOUR),
-      CS("Coleslaw", "Mélange <b>les carottes râpées</b>, <b>le fromage blanc</b>, <b>la mayonnaise</b>, <b>le vinaigre</b> et une pincée de sel."),
-      CS("Servir", "Tenders, frites et coleslaw dans la même assiette.") ]),
+      CS("Oignons confits", "Poêle à feu moyen : <b>les oignons</b> avec <b>l'huile</b>, 8 min, jusqu'à ce qu'ils soient fondants. Réserve.", 8*60, null, null, POELE),
+      CS("Steak", "Steak de 150 g creusé au centre, même poêle : <b>3 min par face</b>. Pose <b>le chèvre</b> dessus, un filet de <b>miel</b>, couvre 1 min.", 7*60, "Pour un chèvre bien doré, passe-le 2 min sous le grill du four à la place.", null, POELE),
+      CS("Monter", "Pain toasté, salade, steak au chèvre-miel, oignons confits. Sers avec les frites.") ]),
+
+  C("ch-croziflette", "🧀", "Croziflette", ["Pâtes & gratins"],
+    "La tartiflette savoyarde version crozets : petites pâtes carrées, lardons, oignons et reblochon fondu.",
+    715, 33, 35, 0.2,
+    [ { group: "Croziflette", items: [
+        CI(90, "g", "crozets", "crozets"),
+        CI(50, "g", "lardons fumés", "lardons"),
+        CI(50, "g", "oignons émincés surgelés", "oignons"),
+        CI(2, "c. à soupe", "crème légère", "creme", 0.03),
+        CI(60, "g", "reblochon", "reblochon") ]} ],
+    [ CS("Crozets", "Casserole d'eau salée bouillante : <b>les crozets</b>, le temps du paquet (environ 15 min). Égoutte.", 15*60),
+      CS("Lardons", "Pendant ce temps, poêle : <b>les lardons</b> et <b>les oignons</b>, 6 min.", 6*60, null, null, POELE),
+      CS("Mélanger", "Four à 220 °C. Dans un petit plat : crozets, lardons-oignons et <b>la crème</b>. Mélange, puis pose <b>le reblochon</b> coupé en tranches dessus."),
+      CS("Gratiner", "Au four : <b>12 min</b>, jusqu'à ce que le reblochon coule et dore.", 12*60, null, null, FOUR) ]),
 
   C("ch-pilons", "🍗", "Pilons laqués miel-soja & riz", ["Poulet","Asiatique"],
     "Pilons sans peau caramélisés au four dans une sauce miel, soja et ail. On mange avec les doigts.",
@@ -2713,6 +2713,8 @@ const PRODUCTS = {
   wok:{kw:"légumes pour wok",must:["wok"],not:/bio|poulet|nouille/i,fb:4},
   beurre:{kw:"beurre doux",must:["beurre"],not:/bio|salé|cacahu|allégé|tartiner/i,fb:9},
   glace:{kw:"glace vanille",must:["vanille"],not:/bio|cône|batonnet|bâtonnet|vegan/i,fb:4},
+  chevre:{kw:"bûche de chèvre",must:["chèvre","chevre"],any:true,not:/bio|frais|cendr|crottin/i,fb:11},
+  crozets:{kw:"crozets",must:["crozet"],not:/bio|sarrasin/i,fb:7},
   mascarpone:{kw:"mascarpone",must:["mascarpone"],not:/bio/i,fb:10},
   cacahuete:{kw:"beurre de cacahuète",must:["cacahu"],not:/bio|crunchy/i,fb:8},
 };
@@ -3004,14 +3006,14 @@ const PANTRY_PRICE = [
   [/vinaigre/i, 0.80, "bouteille"], [/harissa/i, 1.30, "tube"], [/mayonnaise/i, 1.60, "pot"], [/levure boulang/i, 1.20, "sachets"], [/levure/i, 0.90, "sachets"],
   [/tartiner|nutella/i, 2.80, "pot"], [/érable/i, 4.50, "bouteille"], [/boudoirs|cuillère/i, 1.60, "paquet"], [/oreo|biscuits au cacao/i, 1.70, "paquet"],
   [/caramel/i, 2.20, "flacon"], [/pépites/i, 1.90, "sachet"], [/cacahuètes/i, 1.80, "sachet"], [/oignons frits/i, 1.50, "boîte"], [/chapelure/i, 1.20, "paquet"],
-  [/sauce barbecue/i, 1.80, "flacon"], [/avocat/i, 1.00, "pièce"], [/jalape/i, 2.20, "bocal"], [/chèvre/i, 2.00, "bûche"], [/^bleu|fourme/i, 2.50, "part"],
+  [/sauce barbecue/i, 1.80, "flacon"], [/avocat/i, 1.00, "pièce"], [/jalape/i, 2.20, "bocal"], [/^bleu|fourme/i, 2.50, "part"],
   [/oignon rouge|oignon frais|oignon vert|ciboulette/i, 0.60, "pièce"], [/café/i, 3.00, "pot"], [/salsa/i, 2.00, "pot"], [/sucre/i, 1.30, "1 kg"], [/cornichon/i, 1.50, "bocal"], [/cacao/i, 2.50, "boîte"],
   [/./, 1.60, "pot d'épices"]   // cumin, curry, paprika, origan, thym, laurier, muscade, cannelle…
 ];
 const pantryPrice = n => { const e = PANTRY_PRICE.find(([re]) => re.test(n)); return { price: e[1], pack: e[2] }; };
 /* noms du placard ramenés à ce qu'on achète */
 const NAME_FIX = [
-  [/cornichon/i, "cornichons"], [/ciboulette|oignon vert/i, "ciboulette"], [/oignon rouge/i, "oignon rouge"], [/oignon frais|rondelles d'oignon/i, "oignon frais"],
+  [/cornichon|jus du bocal/i, "cornichons"], [/ciboulette|oignon vert/i, "ciboulette"], [/oignon rouge/i, "oignon rouge"], [/oignon frais|rondelles d'oignon/i, "oignon frais"],
   [/moulin à poivre/i, "sel & poivre"], [/levure boulang/i, "levure boulangère"], [/levure chimique/i, "levure chimique"],
   [/citron vert/i, "citron vert"], [/jus de citron/i, "citron"], [/gingembre/i, "gingembre"], [/avocat/i, "avocat"], [/jalape/i, "jalapeños"],
   [/biscuits au cacao/i, "biscuits au cacao (type Oreo)"], [/cacahuètes/i, "cacahuètes grillées"], [/biscuits à la cuillère/i, "boudoirs"],
