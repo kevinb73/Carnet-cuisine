@@ -2998,7 +2998,7 @@ const PDJ_COVERED = /avoine|[oœ]e?ufs?|banane|fruits rouges|pain|dinde|^eau|tor
 const PANTRY_PRICE = [
   [/cube/i, 1.40, "boîte"], [/huile/i, 2.20, "1 L"], [/sel/i, 1.50, "poivre moulu"],
   [/^ail$/i, 1.20, "filet"], [/gingembre$/i, 0.80, "racine"], [/jus de citron vert/i, 1.60, "bouteille"], [/jus de citron/i, 1.20, "bouteille"], [/citron vert/i, 0.50, "pièce"], [/citron/i, 0.45, "pièce"],
-  [/coriandre|persil|menthe|basilic$|herbes$/i, 1.00, "bouquet"], [/piment frais|^piment$/i, 0.50, "pièce"],
+  [/coriandre|persil|menthe|basilic$|herbes$/i, 1.00, "bouquet"], [/piment frais/i, 0.50, "pièce"],
   [/ketchup/i, 1.50, "flacon"], [/miel/i, 3.50, "pot"], [/lait/i, 0.95, "1 L"], [/ma[iï]zena/i, 1.80, "boîte"],
   [/moutarde à l'ancienne/i, 1.50, "pot"], [/moutarde/i, 1.00, "pot"], [/[oœ]e?ufs?/i, 1.90, "boîte de 6"],
   [/curry vert/i, 2.50, "pot"], [/pesto/i, 1.80, "pot"], [/raisins secs/i, 1.50, "sachet"], [/abricots/i, 2.80, "sachet"],
@@ -3012,6 +3012,7 @@ const PANTRY_PRICE = [
 ];
 const pantryPrice = n => { const e = PANTRY_PRICE.find(([re]) => re.test(n)); return { price: e[1], pack: e[2] }; };
 /* noms du placard ramenés à ce qu'on achète */
+const ALWAYS_HAVE = /^(sel & poivre|sel|poivre|huile)$/i;   // jamais dans la liste de courses
 const NAME_FIX = [
   [/cornichon|jus du bocal/i, "cornichons"], [/ciboulette|oignon vert/i, "ciboulette"], [/oignon rouge/i, "oignon rouge"], [/oignon frais|rondelles d'oignon/i, "oignon frais"],
   [/moulin à poivre/i, "sel & poivre"], [/levure boulang/i, "levure boulangère"], [/levure chimique/i, "levure chimique"],
@@ -3710,7 +3711,7 @@ function renderCourses(){
   const keys = Object.keys(need).sort((a, b) => PRODUCTS[a].kw.localeCompare(PRODUCTS[b].kw, "fr"));
   // nouvelle sélection de plats = nouvelle liste : on oublie les cases cochées des courses précédentes
   const sig = menu.map(m => m.id).sort().join(",");
-  if (store.get("courses-sig", null) !== sig) { store.set("courses-sig", sig); store.set("courses-checked", []); store.set("pantry-buy", []); if (cartState.status === "added" || cartState.status === "error") cartState.status = "idle"; }
+  if (store.get("courses-sig", null) !== sig) { store.set("courses-sig", sig); store.set("courses-checked", []); store.set("pantry-have", []); if (cartState.status === "added" || cartState.status === "error") cartState.status = "idle"; }
   const checked = new Set(store.get("courses-checked", []));
   let total = 0;
   const rows = keys.map((k, i) => {
@@ -3724,11 +3725,13 @@ function renderCourses(){
         <div class="meta">${needText(k, need, kinds)}${it ? ` · ${packs} × ${esc(it.title)}` : ""}</div></div>
       <span class="trail">${euro(price)}</span></button>`;
   }).join("");
-  const buy = new Set(store.get("pantry-buy", []));
-  const buyList = pantry.filter(n => buy.has(norm(n)));
-  const buyRows = buyList.map(n => { const k = "p:" + norm(n), done = checked.has(k), pp = pantryPrice(n); total += pp.price; return `
+  // tout va dans la liste, sauf sel, poivre et huile ; « J'en ai » retire une ligne de la liste
+  const have = new Set(store.get("pantry-have", []));
+  const extras = pantry.filter(n => !ALWAYS_HAVE.test(n));
+  const buyRows = extras.filter(n => !have.has(norm(n))).map(n => { const k = "p:" + norm(n), done = checked.has(k), pp = pantryPrice(n); total += pp.price; return `
         <div class="row ${done ? "done" : ""}"><button class="pmain" data-pcheck="${esc(norm(n))}"><span class="check">${ICON.check}</span><div class="main"><div class="ttl">${esc(n.charAt(0).toUpperCase() + n.slice(1))}</div><div class="meta">${pantryQty[norm(n)] ? "Il en faut " + esc(pantryQty[norm(n)]) + " · " : ""}${pp.pack} · ~${euro(pp.price)}</div></div></button>
-        <button class="pbuy on" data-pbuy="${esc(norm(n))}" aria-label="Retirer des courses">Retirer</button></div>`; }).join("");
+        <button class="pbuy" data-pbuy="${esc(norm(n))}" aria-label="J'en ai déjà">J'en ai</button></div>`; }).join("");
+  const haveList = extras.filter(n => have.has(norm(n)));
   const st = cartState.status;
   let action = "";
   if (!mcpNS) action = `<p class="note">Ouvre l'appli depuis Claude, connecté à ton compte, pour remplir ton panier Carrefour automatiquement.</p>`;
@@ -3751,20 +3754,20 @@ function renderCourses(){
     <div class="sect" style="margin-top:16px">
       <div class="sect-h"><span>Produits</span><span style="text-transform:none">~${euro(total)}</span></div>
       <div class="group ing">${rows}${buyRows}</div>
-      <div class="sect-f">Touche une ligne pour la cocher.${lookup ? ` Produits choisis au Carrefour Chamnord le ${new Date(lookup.at).toLocaleDateString("fr-FR")}, au meilleur prix au kilo.` : ""}</div>
+      <div class="sect-f">Touche une ligne pour la cocher. « J'en ai » retire de la liste ce que tu as déjà. Sel, poivre et huile ne sont jamais listés.${lookup ? ` Produits choisis au Carrefour Chamnord le ${new Date(lookup.at).toLocaleDateString("fr-FR")}, au meilleur prix au kilo.` : ""}</div>
     </div>
     <div class="sect">
       <div class="sect-h"><span>Drive</span></div>
       <button class="btn fill" data-act="copylist">${ICON.cart}Copier la liste</button>
       <p class="note">Colle-la dans Notes, puis remplis ton panier Leclerc en la suivant. Pour un panier Carrefour rempli automatiquement, ouvre la version Claude de l'appli.</p>
     </div>
-    <div class="sect">
-      <div class="sect-h"><span>Placard</span></div>
-      <div class="group">${pantry.filter(n => !buy.has(norm(n))).map(n => { const k = "p:" + norm(n), done = checked.has(k); return `
-        <div class="row ${done ? "done" : ""}"><button class="pmain" data-pcheck="${esc(norm(n))}"><span class="check">${ICON.check}</span><div class="main"><div class="ttl">${esc(n.charAt(0).toUpperCase() + n.slice(1))}</div>${pantryQty[norm(n)] ? `<div class="meta">${esc(pantryQty[norm(n)])}</div>` : ""}</div></button>
-        <button class="pbuy" data-pbuy="${esc(norm(n))}" aria-label="Ajouter aux courses">＋ Courses</button></div>`; }).join("") || `<div class="row"><div class="main"><div class="meta" style="margin:0">Tout le placard est passé dans les courses.</div></div></div>`}</div>
-      <div class="sect-f">Coche ce que tu as déjà. Il te manque quelque chose ? Touche « ＋ Courses » pour l'ajouter à la liste.</div>
-    </div>
+    ${haveList.length ? `<div class="sect">
+      <div class="sect-h"><span>Déjà chez toi</span></div>
+      <div class="group">${haveList.map(n => `
+        <div class="row"><div class="main"><div class="ttl" style="color:var(--label2)">${esc(n.charAt(0).toUpperCase() + n.slice(1))}</div></div>
+        <button class="pbuy on" data-pbuy="${esc(norm(n))}" aria-label="Remettre dans la liste">Remettre</button></div>`).join("")}</div>
+      <div class="sect-f">Retirés de la liste et du total. « Remettre » si finalement il t'en faut.</div>
+    </div>` : ""}
     <div class="sect">
       <div class="sect-h"><span>Prix</span></div>
       <div class="group"><div class="row"><div class="main"><div class="meta" id="price-status" style="margin:0">${(STATUS_TEXT[priceStatus] || STATUS_TEXT.estimate)()}</div></div>
@@ -4061,11 +4064,12 @@ document.addEventListener("click", async e => {
     store.set(key, [...list]); el.classList.toggle("done"); haptic(); return;
   }
   if ((el = q("[data-pbuy]"))) {
-    const n = el.dataset.pbuy, buy = new Set(store.get("pantry-buy", [])), added = !buy.has(n);
-    added ? buy.add(n) : buy.delete(n); store.set("pantry-buy", [...buy]);
+    const n = el.dataset.pbuy, have = new Set(store.get("pantry-have", [])), had = !have.has(n);
+    had ? have.add(n) : have.delete(n); store.set("pantry-have", [...have]);
     const set = new Set(store.get("courses-checked", [])); set.delete("p:" + n); store.set("courses-checked", [...set]);
-    haptic(); renderCourses(); toast(added ? "Ajouté aux courses" : "Remis au placard"); return;
+    haptic(); renderCourses(); toast(had ? "Retiré : tu en as déjà" : "Remis dans la liste"); return;
   }
+
   if ((el = q("[data-ccheck],[data-pcheck]"))) {
     const key = el.dataset.ccheck || "p:" + el.dataset.pcheck, set = new Set(store.get("courses-checked", []));
     set.has(key) ? set.delete(key) : set.add(key); store.set("courses-checked", [...set]); (el.dataset.pcheck ? el.closest(".row") : el).classList.toggle("done"); haptic(); return;
@@ -4110,8 +4114,8 @@ document.addEventListener("click", async e => {
     const { need, kinds, pantry, pantryQty } = shoppingList();
     const lines = Object.keys(need).sort((a, b) => PRODUCTS[a].kw.localeCompare(PRODUCTS[b].kw, "fr"))
       .map(k => "- " + PRODUCTS[k].kw.replace(/ surgelés?| boîte| morceaux| léger| doux/g, "") + " : " + needText(k, need, kinds));
-    const buy = new Set(store.get("pantry-buy", [])), extra = pantry.filter(p => buy.has(norm(p))), rest = pantry.filter(p => !buy.has(norm(p)));
-    const txt = "Courses de la semaine\n" + lines.concat(extra.map(p => "- " + p + (pantryQty[norm(p)] ? " : " + pantryQty[norm(p)] : ""))).join("\n") + (rest.length ? "\n\nPlacard à vérifier\n" + rest.map(p => "- " + p + (pantryQty[norm(p)] ? " : " + pantryQty[norm(p)] : "")).join("\n") : "");
+    const have = new Set(store.get("pantry-have", [])), extra = pantry.filter(p => !ALWAYS_HAVE.test(p) && !have.has(norm(p)));
+    const txt = "Courses de la semaine\n" + lines.concat(extra.map(p => "- " + p + (pantryQty[norm(p)] ? " : " + pantryQty[norm(p)] : ""))).join("\n");
     try { await navigator.clipboard.writeText(txt); toast("Liste copiée"); }
     catch(e) { if (navigator.share) navigator.share({ text: txt }).catch(() => {}); else toast("Copie impossible"); }
     return;
