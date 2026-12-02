@@ -2677,7 +2677,7 @@ const PRODUCTS = {
   parmesan:{kw:"parmesan râpé",must:["parm"],not:/bio/i,fb:25},
   emmental:{kw:"emmental râpé",must:["emmental"],not:/bio/i,fb:10},
   avoine:{kw:"flocons d'avoine",must:["avoine"],not:/bio|chocolat|granola|muesli|boisson/i,fb:2.2},
-  oeufs:{kw:"oeufs",must:["oeuf"],not:/bio|chocolat|p[aâ]ques|caille|kinder/i,fb:5.0},
+  oeufs:{piece:[0.06,"œuf","œufs"],kw:"oeufs",must:["oeuf"],not:/bio|chocolat|p[aâ]ques|caille|kinder/i,fb:5.0},
   banane:{kw:"bananes",must:["banane"],not:/s[eé]ch|chips|bio/i,fb:2.0},
   fruitsrouges:{kw:"fruits rouges surgelés",must:["rouge"],not:/bio|coulis|sorbet|glace/i,fb:6.5},
   painmie:{kw:"pain de mie complet",must:["mie"],not:/bio|brioch/i,fb:4.0},
@@ -2689,7 +2689,7 @@ const PRODUCTS = {
   chocolatnoir:{kw:"chocolat noir pâtissier",must:["chocolat"],not:/bio|lait|blanc/i,fb:10},
   pommes:{kw:"pommes",must:["pomme"],not:/terre|compote|jus|bio|chips/i,fb:2.5},
   concombre:{kw:"concombre",must:["concombre"],not:/bio/i,fb:3},
-  painburger:{kw:"pains burger complets",must:["burger"],not:/bio|brioch|géant|xxl/i,fb:4.5},
+  painburger:{piece:[0.075,"pain","pains"],kw:"pains burger complets",must:["burger"],not:/bio|brioch|géant|xxl/i,fb:4.5},
   salade:{kw:"salade iceberg",must:["salade","iceberg"],any:true,not:/bio|composée|sachet|piémontaise|taboul/i,fb:2.5},
   tomates:{kw:"tomates rondes",must:["tomate"],not:/cerise|pulpe|concass|séch|bio|coulis|sauce|ketchup|farcie/i,fb:2.8},
   fritesfour:{kw:"frites au four",must:["frite"],not:/bio|patate|friteuse|steakhouse/i,fb:2.6},
@@ -2698,11 +2698,11 @@ const PRODUCTS = {
   cornflakes:{kw:"corn flakes nature",must:["flakes"],not:/bio|chocolat|miel|sucr/i,fb:5},
   raclette:{kw:"fromage à raclette tranches",must:["raclette"],not:/bio|fumé/i,fb:12},
   reblochon:{kw:"reblochon",must:["reblochon"],not:/bio/i,fb:14},
-  pilons:{kw:"pilons de poulet",must:["pilon"],not:/bio|cuit|mariné/i,fb:4.5},
-  painhotdog:{kw:"pains à hot dog",must:["hot"],not:/bio/i,fb:5},
+  pilons:{piece:[0.1,"pilon","pilons"],kw:"pilons de poulet",must:["pilon"],not:/bio|cuit|mariné/i,fb:4.5},
+  painhotdog:{piece:[0.05,"pain","pains"],kw:"pains à hot dog",must:["hot"],not:/bio/i,fb:5},
   strasbourg:{kw:"saucisses de Strasbourg",must:["strasbourg"],not:/bio|volaille/i,fb:8},
   jambon:{kw:"jambon blanc",must:["jambon"],not:/bio|cru|fumé|sec/i,fb:12},
-  pita:{kw:"pains pita",must:["pita"],not:/bio/i,fb:6},
+  pita:{piece:[0.09,"pain pita","pains pita"],kw:"pains pita",must:["pita"],not:/bio/i,fb:6},
   chips:{kw:"tortilla chips nature",must:["tortilla"],not:/bio|piment|fromage|wrap/i,fb:9},
   mozzarella:{kw:"mozzarella",must:["mozzarella"],not:/bio|bufflonne|râpée|billes|light/i,fb:7},
   lardons:{kw:"lardons fumés",must:["lardon"],not:/bio|volaille|allumette/i,fb:11},
@@ -3044,7 +3044,9 @@ function shoppingList(){
   }
   return { need, pantry: [...pantry.values()].sort((a, b) => a.localeCompare(b, "fr")) };
 }
-const fmtNeed = (q, unit) => unit === "L"
+/* produits qui s'achètent à la pièce : on affiche un nombre (« 5 œufs ») plutôt qu'un poids */
+const fmtNeed = (q, unit, item) => item && item.piece ? (n => `${n} ${n > 1 ? item.piece[2] : item.piece[1]}`)(Math.max(1, Math.ceil(q / item.piece[0] - 0.15)))
+  : unit === "L"
   ? (q < 1 ? Math.round(q * 1000 / 10) * 10 + " ml" : q.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " L")
   : (q < 1 ? Math.round(q * 1000 / 10) * 10 + " g" : q.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " kg");
 const packsFor = (need, item) => item && item.packKg ? Math.max(1, Math.ceil(need / item.packKg - 0.08)) : 1;
@@ -3596,7 +3598,7 @@ function renderMenu(){
       : `<div class="sect"><div class="group"><button class="row" data-act="addcheat"><div class="main"><div class="ttl">🍔 Prévoir un plaisir pour le week-end</div><div class="meta">Burgers, pizzas, tacos, desserts… 900 à 1 200 kcal le repas complet</div></div>${ICON.chev}</button></div></div>`)(cheatMenu())}
     <div class="sect"><div class="group"><button class="row" data-act="onions"><div class="main"><div class="ttl">Oignons frais</div><div class="meta">${FRESH_ONION ? "Le robot les hache en 5 s. Désactive si tu achètes des oignons émincés surgelés." : "Recettes prévues pour des oignons émincés surgelés."}</div></div><span class="switch ${FRESH_ONION ? "on" : ""}"></span></button></div></div>
     <div class="sect"><div class="group"><button class="row" data-act="glass"><div class="main"><div class="ttl">Liquid Glass</div><div class="meta">Le nouveau style d'Apple, en essai</div></div><span class="switch ${document.body.classList.contains("lg") ? "on" : ""}"></span></button></div></div>
-    <p class="note" style="margin-top:28px;text-align:center">Version iPhone · 01/12</p>
+    <p class="note" style="margin-top:28px;text-align:center">Version iPhone · 02/12</p>
   </div>`;
   requestAnimationFrame(() => requestAnimationFrame(() => { const c = $("home").querySelector(".fgc"); if (c) c.style.strokeDashoffset = c.dataset.off; }));
 }
@@ -3660,7 +3662,7 @@ function renderCourses(){
     return `<button class="row ${done ? "done" : ""} ${animIn ? "rise" : ""}" style="--i:${Math.min(i, 12)}" data-ccheck="${k}">
       <span class="check">${ICON.check}</span>
       <div class="main"><div class="ttl">${(t => t.charAt(0).toUpperCase() + t.slice(1))(PRODUCTS[k].kw.replace(/ surgelés?| boîte| morceaux| léger| doux/g, ""))}</div>
-        <div class="meta">${fmtNeed(need[k], PRODUCTS[k].unit)}${it ? ` · ${packs} × ${esc(it.title)}` : ""}</div></div>
+        <div class="meta">${fmtNeed(need[k], PRODUCTS[k].unit, PRODUCTS[k])}${it ? ` · ${packs} × ${esc(it.title)}` : ""}</div></div>
       <span class="trail">${euro(price)}</span></button>`;
   }).join("");
   const buy = new Set(store.get("pantry-buy", []));
@@ -4048,7 +4050,7 @@ document.addEventListener("click", async e => {
   if (act === "copylist") {
     const { need, pantry } = shoppingList();
     const lines = Object.keys(need).sort((a, b) => PRODUCTS[a].kw.localeCompare(PRODUCTS[b].kw, "fr"))
-      .map(k => "- " + PRODUCTS[k].kw.replace(/ surgelés?| boîte| morceaux| léger| doux/g, "") + " : " + fmtNeed(need[k], PRODUCTS[k].unit));
+      .map(k => "- " + PRODUCTS[k].kw.replace(/ surgelés?| boîte| morceaux| léger| doux/g, "") + " : " + fmtNeed(need[k], PRODUCTS[k].unit, PRODUCTS[k]));
     const buy = new Set(store.get("pantry-buy", [])), extra = pantry.filter(p => buy.has(norm(p))), rest = pantry.filter(p => !buy.has(norm(p)));
     const txt = "Courses de la semaine\n" + lines.concat(extra.map(p => "- " + p)).join("\n") + (rest.length ? "\n\nPlacard à vérifier\n" + rest.map(p => "- " + p).join("\n") : "");
     try { await navigator.clipboard.writeText(txt); toast("Liste copiée"); }
