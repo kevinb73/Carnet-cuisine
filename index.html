@@ -3021,10 +3021,30 @@ const NAME_FIX = [
 ];
 /* produits génériques dont on détaille la sorte d'après les recettes (ex. pâtes : penne, spaghetti…) */
 const KIND_OF = { pates: /p[aâ]tes|penne|spaghetti|macaroni|coquillette|fusilli|orzo|tagliatelle|linguine|farfalle/i };
+/* « Il en faut : … » pour un ingrédient du placard */
+function pantryQtyText(name, u){
+  const half = x => { const r = Math.round(x * 2) / 2; const w = Math.floor(r); return r === w ? String(w) : (w ? w : "") + "½"; };
+  if (/citron/i.test(name)) {   // jus de citron -> nombre de citrons (1 citron ≈ 3 c. à soupe de jus)
+    const n = (u["pièce"] || 0) + (u["c. à soupe"] || 0) / 3 + (u["c. à café"] || 0) / 9 + (u.ml || 0) / 45;
+    const k = Math.max(1, Math.ceil(n * 2) / 2);
+    return `${half(k)} ${name.replace(/citrons?/, k > 1 ? "citrons" : "citron")}`;
+  }
+  const parts = [];
+  if (u["pièce"]) parts.push(half(Math.max(.5, u["pièce"])) + (u["pièce"] > 1 ? " pièces" : " pièce"));
+  if (u.cube) parts.push(Math.ceil(u.cube) + (u.cube > 1 ? " cubes" : " cube"));
+  if (u.gousse) parts.push(half(Math.max(1, u.gousse)) + (u.gousse > 1 ? " gousses" : " gousse"));
+  if (u.g) parts.push(Math.ceil(u.g / 5) * 5 + " g");
+  if (u.ml) parts.push(Math.ceil(u.ml / 5) * 5 + " ml");
+  if (u["c. à soupe"]) parts.push(half(Math.max(.5, u["c. à soupe"])) + " c. à soupe");
+  if (u["c. à café"]) parts.push(half(Math.max(.5, u["c. à café"])) + " c. à café");
+  if (!parts.length && u["pincée"]) parts.push("quelques pincées");
+  return parts.join(" + ");
+}
 function shoppingList(){
   const need = {};            // produit -> kg (ou L)
   const kinds = {};           // produit -> { sorte: kg }
   const pantry = new Map();   // petits ingrédients à vérifier
+  const pq = {};              // quantités du placard : nom -> { unité: total }
   for (const m of menu) {
     const r = ALL.find(x => x.id === m.id); if (!r) continue;
     const factor = mealsOf(m) / 4;
@@ -3038,22 +3058,40 @@ function shoppingList(){
       }
     }
     for (const g of r.ingredients) for (const it of g.items) {
-      if (/cube/i.test(it.n)) pantry.set("cubes de bouillon", "cubes de bouillon");
+      if (/cube/i.test(it.n)) {
+        pantry.set("cubes de bouillon", "cubes de bouillon");
+        const mc = it.n.match(/([\d½]+)\s*cubes?/i), nb = mc ? (mc[1] === "½" ? .5 : +mc[1]) : (/^\s*cubes?/i.test(it.n) && typeof it.q === "number" ? it.q : 1);
+        const key = norm("cubes de bouillon"); pq[key] = pq[key] || {}; pq[key].cube = (pq[key].cube || 0) + nb * mealsOf(m) / (r.base || 4);
+        if (COVERED.test(it.n)) continue;
+      }
       if (r.cheat ? it.k : (COVERED.test(it.n) || (r.pdj && PDJ_COVERED.test(it.n)))) continue;
-      it.n.replace(/\(.*?\)/g, "").split(/\+|,| ou | et /).forEach(part => {
+      const fac = mealsOf(m) / (r.base || 4);
+      it.n.replace(/\(.*?\)/g, "").split(/\+|,| ou | et /).forEach((part, idx) => {
+        // quantité : écrite dans le morceau (« 1 c. à café d'origan ») ou, pour le premier, celle de l'ingrédient
+        const mq = part.match(/^\s*([\d.,]+|½|¼|¾)\s*(c\. à café|c\. à soupe|pincées?|ml|cl|g\b)?/i);
+        let qq = null, uu = "";
+        if (mq) { qq = mq[1] === "½" ? .5 : mq[1] === "¼" ? .25 : mq[1] === "¾" ? .75 : parseFloat(mq[1].replace(",", ".")); uu = (mq[2] || "").toLowerCase(); }
+        else if (idx === 0 && typeof it.q === "number") { qq = it.q; uu = it.u || ""; }
         let name = part.replace(/^\s*[\d½¼¾]+\s*/, "").replace(/^(c\. à (café|soupe)\s*(d[e']\s*)?|pincée d[e']\s*|bouquet d[e']\s*|trait d[e']\s*|(ml|cl|g) d[e']\s*)/i, "").trim();
         if (!name || /^eau$/i.test(name)) return;
         if (/^(sel|poivre)$/i.test(name)) name = "sel & poivre";
         if (/gousses? d'ail/i.test(name)) name = "ail";
         if (/cayenne/i.test(name)) name = "piment de Cayenne";
-        if (/cube/i.test(name)) return;
+        if (/cube/i.test(name)) return;   // déjà compté plus haut
         if (/^eau\b/i.test(name)) return;
         const fx = NAME_FIX.find(([re]) => re.test(name)); if (fx) name = fx[1];
         pantry.set(norm(name), name);
+        if (qq && name !== "sel & poivre") {
+          const unit = uu === "cl" ? "ml" : /^pinc/.test(uu) ? "pincée" : uu || (/gousse/i.test(part) ? "gousse" : "pièce");
+          const q = uu === "cl" ? qq * 10 : qq, key = norm(name);
+          pq[key] = pq[key] || {}; pq[key][unit] = (pq[key][unit] || 0) + q * fac;
+        }
       });
     }
   }
-  return { need, kinds, pantry: [...pantry.values()].sort((a, b) => a.localeCompare(b, "fr")) };
+  const pantryQty = {};
+  for (const [key, u] of Object.entries(pq)) pantryQty[key] = pantryQtyText(pantry.get(key) || "", u);
+  return { need, kinds, pantryQty, pantry: [...pantry.values()].sort((a, b) => a.localeCompare(b, "fr")) };
 }
 /* produits qui s'achètent à la pièce : on affiche un nombre (« 5 œufs ») plutôt qu'un poids */
 /* quantité à afficher, détaillée par sorte quand il y en a (« 280 g penne + 100 g spaghetti ») */
@@ -3662,7 +3700,7 @@ function renderRecipeList(){
 /* ---------- COURSES ---------- */
 function renderCourses(){
   const el = $("tab-courses");
-  const { need, kinds, pantry } = shoppingList();
+  const { need, kinds, pantry, pantryQty } = shoppingList();
   const keys = Object.keys(need).sort((a, b) => PRODUCTS[a].kw.localeCompare(PRODUCTS[b].kw, "fr"));
   // nouvelle sélection de plats = nouvelle liste : on oublie les cases cochées des courses précédentes
   const sig = menu.map(m => m.id).sort().join(",");
@@ -3683,7 +3721,7 @@ function renderCourses(){
   const buy = new Set(store.get("pantry-buy", []));
   const buyList = pantry.filter(n => buy.has(norm(n)));
   const buyRows = buyList.map(n => { const k = "p:" + norm(n), done = checked.has(k), pp = pantryPrice(n); total += pp.price; return `
-        <div class="row ${done ? "done" : ""}"><button class="pmain" data-pcheck="${esc(norm(n))}"><span class="check">${ICON.check}</span><div class="main"><div class="ttl">${esc(n.charAt(0).toUpperCase() + n.slice(1))}</div><div class="meta">Du placard · ${pp.pack} · ~${euro(pp.price)}</div></div></button>
+        <div class="row ${done ? "done" : ""}"><button class="pmain" data-pcheck="${esc(norm(n))}"><span class="check">${ICON.check}</span><div class="main"><div class="ttl">${esc(n.charAt(0).toUpperCase() + n.slice(1))}</div><div class="meta">${pantryQty[norm(n)] ? "Il en faut " + esc(pantryQty[norm(n)]) + " · " : ""}${pp.pack} · ~${euro(pp.price)}</div></div></button>
         <button class="pbuy on" data-pbuy="${esc(norm(n))}" aria-label="Retirer des courses">Retirer</button></div>`; }).join("");
   const st = cartState.status;
   let action = "";
@@ -3717,7 +3755,7 @@ function renderCourses(){
     <div class="sect">
       <div class="sect-h"><span>Placard</span></div>
       <div class="group">${pantry.filter(n => !buy.has(norm(n))).map(n => { const k = "p:" + norm(n), done = checked.has(k); return `
-        <div class="row ${done ? "done" : ""}"><button class="pmain" data-pcheck="${esc(norm(n))}"><span class="check">${ICON.check}</span><div class="main"><div class="ttl">${esc(n.charAt(0).toUpperCase() + n.slice(1))}</div></div></button>
+        <div class="row ${done ? "done" : ""}"><button class="pmain" data-pcheck="${esc(norm(n))}"><span class="check">${ICON.check}</span><div class="main"><div class="ttl">${esc(n.charAt(0).toUpperCase() + n.slice(1))}</div>${pantryQty[norm(n)] ? `<div class="meta">${esc(pantryQty[norm(n)])}</div>` : ""}</div></button>
         <button class="pbuy" data-pbuy="${esc(norm(n))}" aria-label="Ajouter aux courses">＋ Courses</button></div>`; }).join("") || `<div class="row"><div class="main"><div class="meta" style="margin:0">Tout le placard est passé dans les courses.</div></div></div>`}</div>
       <div class="sect-f">Coche ce que tu as déjà. Il te manque quelque chose ? Touche « ＋ Courses » pour l'ajouter à la liste.</div>
     </div>
@@ -4063,11 +4101,11 @@ document.addEventListener("click", async e => {
     haptic(); renderDetail(); renderTabbar(); return;
   }
   if (act === "copylist") {
-    const { need, kinds, pantry } = shoppingList();
+    const { need, kinds, pantry, pantryQty } = shoppingList();
     const lines = Object.keys(need).sort((a, b) => PRODUCTS[a].kw.localeCompare(PRODUCTS[b].kw, "fr"))
       .map(k => "- " + PRODUCTS[k].kw.replace(/ surgelés?| boîte| morceaux| léger| doux/g, "") + " : " + needText(k, need, kinds));
     const buy = new Set(store.get("pantry-buy", [])), extra = pantry.filter(p => buy.has(norm(p))), rest = pantry.filter(p => !buy.has(norm(p)));
-    const txt = "Courses de la semaine\n" + lines.concat(extra.map(p => "- " + p)).join("\n") + (rest.length ? "\n\nPlacard à vérifier\n" + rest.map(p => "- " + p).join("\n") : "");
+    const txt = "Courses de la semaine\n" + lines.concat(extra.map(p => "- " + p + (pantryQty[norm(p)] ? " : " + pantryQty[norm(p)] : ""))).join("\n") + (rest.length ? "\n\nPlacard à vérifier\n" + rest.map(p => "- " + p + (pantryQty[norm(p)] ? " : " + pantryQty[norm(p)] : "")).join("\n") : "");
     try { await navigator.clipboard.writeText(txt); toast("Liste copiée"); }
     catch(e) { if (navigator.share) navigator.share({ text: txt }).catch(() => {}); else toast("Copie impossible"); }
     return;
