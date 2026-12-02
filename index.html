@@ -3019,13 +3019,24 @@ const NAME_FIX = [
   [/biscuits au cacao/i, "biscuits au cacao (type Oreo)"], [/cacahuètes/i, "cacahuètes grillées"], [/biscuits à la cuillère/i, "boudoirs"],
   [/café/i, "café"], [/huile d'olive/i, "huile"], [/pépites/i, "pépites de chocolat"], [/pâte à tartiner/i, "pâte à tartiner"],
 ];
+/* produits génériques dont on détaille la sorte d'après les recettes (ex. pâtes : penne, spaghetti…) */
+const KIND_OF = { pates: /p[aâ]tes|penne|spaghetti|macaroni|coquillette|fusilli|orzo|tagliatelle|linguine|farfalle/i };
 function shoppingList(){
   const need = {};            // produit -> kg (ou L)
+  const kinds = {};           // produit -> { sorte: kg }
   const pantry = new Map();   // petits ingrédients à vérifier
   for (const m of menu) {
     const r = ALL.find(x => x.id === m.id); if (!r) continue;
     const factor = mealsOf(m) / 4;
-    for (const [k, q] of Object.entries(PARTS[r.id] || {})) if (k !== "extra") need[k] = (need[k] || 0) + q * factor;
+    for (const [k, q] of Object.entries(PARTS[r.id] || {})) {
+      if (k === "extra") continue;
+      need[k] = (need[k] || 0) + q * factor;
+      if (KIND_OF[k]) {
+        const it = r.ingredients.flatMap(g => g.items).find(i => KIND_OF[k].test(i.n));
+        const label = it ? it.n.replace(/\(.*?\)/g, "").trim() : PRODUCTS[k].kw;
+        kinds[k] = kinds[k] || {}; kinds[k][label] = (kinds[k][label] || 0) + q * factor;
+      }
+    }
     for (const g of r.ingredients) for (const it of g.items) {
       if (/cube/i.test(it.n)) pantry.set("cubes de bouillon", "cubes de bouillon");
       if (r.cheat ? it.k : (COVERED.test(it.n) || (r.pdj && PDJ_COVERED.test(it.n)))) continue;
@@ -3042,9 +3053,13 @@ function shoppingList(){
       });
     }
   }
-  return { need, pantry: [...pantry.values()].sort((a, b) => a.localeCompare(b, "fr")) };
+  return { need, kinds, pantry: [...pantry.values()].sort((a, b) => a.localeCompare(b, "fr")) };
 }
 /* produits qui s'achètent à la pièce : on affiche un nombre (« 5 œufs ») plutôt qu'un poids */
+/* quantité à afficher, détaillée par sorte quand il y en a (« 280 g penne + 100 g spaghetti ») */
+const needText = (k, need, kinds) => kinds && kinds[k]
+  ? Object.entries(kinds[k]).map(([label, q]) => `${fmtNeed(q, PRODUCTS[k].unit, PRODUCTS[k])} ${label}`).join(" + ")
+  : fmtNeed(need[k], PRODUCTS[k].unit, PRODUCTS[k]);
 const fmtNeed = (q, unit, item) => item && item.piece ? (n => `${n} ${n > 1 ? item.piece[2] : item.piece[1]}`)(Math.max(1, Math.ceil(q / item.piece[0] - 0.15)))
   : unit === "L"
   ? (q < 1 ? Math.round(q * 1000 / 10) * 10 + " ml" : q.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " L")
@@ -3647,7 +3662,7 @@ function renderRecipeList(){
 /* ---------- COURSES ---------- */
 function renderCourses(){
   const el = $("tab-courses");
-  const { need, pantry } = shoppingList();
+  const { need, kinds, pantry } = shoppingList();
   const keys = Object.keys(need).sort((a, b) => PRODUCTS[a].kw.localeCompare(PRODUCTS[b].kw, "fr"));
   // nouvelle sélection de plats = nouvelle liste : on oublie les cases cochées des courses précédentes
   const sig = menu.map(m => m.id).sort().join(",");
@@ -3662,7 +3677,7 @@ function renderCourses(){
     return `<button class="row ${done ? "done" : ""} ${animIn ? "rise" : ""}" style="--i:${Math.min(i, 12)}" data-ccheck="${k}">
       <span class="check">${ICON.check}</span>
       <div class="main"><div class="ttl">${(t => t.charAt(0).toUpperCase() + t.slice(1))(PRODUCTS[k].kw.replace(/ surgelés?| boîte| morceaux| léger| doux/g, ""))}</div>
-        <div class="meta">${fmtNeed(need[k], PRODUCTS[k].unit, PRODUCTS[k])}${it ? ` · ${packs} × ${esc(it.title)}` : ""}</div></div>
+        <div class="meta">${needText(k, need, kinds)}${it ? ` · ${packs} × ${esc(it.title)}` : ""}</div></div>
       <span class="trail">${euro(price)}</span></button>`;
   }).join("");
   const buy = new Set(store.get("pantry-buy", []));
@@ -4048,9 +4063,9 @@ document.addEventListener("click", async e => {
     haptic(); renderDetail(); renderTabbar(); return;
   }
   if (act === "copylist") {
-    const { need, pantry } = shoppingList();
+    const { need, kinds, pantry } = shoppingList();
     const lines = Object.keys(need).sort((a, b) => PRODUCTS[a].kw.localeCompare(PRODUCTS[b].kw, "fr"))
-      .map(k => "- " + PRODUCTS[k].kw.replace(/ surgelés?| boîte| morceaux| léger| doux/g, "") + " : " + fmtNeed(need[k], PRODUCTS[k].unit, PRODUCTS[k]));
+      .map(k => "- " + PRODUCTS[k].kw.replace(/ surgelés?| boîte| morceaux| léger| doux/g, "") + " : " + needText(k, need, kinds));
     const buy = new Set(store.get("pantry-buy", [])), extra = pantry.filter(p => buy.has(norm(p))), rest = pantry.filter(p => !buy.has(norm(p)));
     const txt = "Courses de la semaine\n" + lines.concat(extra.map(p => "- " + p)).join("\n") + (rest.length ? "\n\nPlacard à vérifier\n" + rest.map(p => "- " + p).join("\n") : "");
     try { await navigator.clipboard.writeText(txt); toast("Liste copiée"); }
