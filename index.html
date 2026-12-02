@@ -3080,6 +3080,7 @@ function shoppingList(){
         if (/cube/i.test(name)) return;   // déjà compté plus haut
         if (/^eau\b/i.test(name)) return;
         const fx = NAME_FIX.find(([re]) => re.test(name)); if (fx) name = fx[1];
+        if (/^(œ|oe)ufs?$/i.test(name) && qq) { need.oeufs = (need.oeufs || 0) + qq * fac * 0.06; return; }   // œufs des plats : comptés avec ceux des petits-déj
         pantry.set(norm(name), name);
         if (/^jus de citron/.test(name) && /zeste/i.test(it.n) && idx === 0) {   // le zeste demande un vrai citron
           const zn = name.replace("jus de citron", "citron") + " (pour le zeste)", zk = norm(zn);
