@@ -2997,7 +2997,7 @@ const PDJ_COVERED = /avoine|[oœ]e?ufs?|banane|fruits rouges|pain|dinde|^eau|tor
 /* prix moyen estimé d'un paquet en drive (marque distributeur), pour les ingrédients du placard à racheter */
 const PANTRY_PRICE = [
   [/cube/i, 1.40, "boîte"], [/huile/i, 2.20, "1 L"], [/sel/i, 1.50, "poivre moulu"],
-  [/^ail$/i, 1.20, "filet"], [/gingembre$/i, 0.80, "racine"], [/citron vert/i, 0.50, "pièce"], [/citrons?$/i, 0.45, "pièce"],
+  [/^ail$/i, 1.20, "filet"], [/gingembre$/i, 0.80, "racine"], [/jus de citron vert/i, 1.60, "bouteille"], [/jus de citron/i, 1.20, "bouteille"], [/citron vert/i, 0.50, "pièce"], [/citron/i, 0.45, "pièce"],
   [/coriandre|persil|menthe|basilic$|herbes$/i, 1.00, "bouquet"], [/piment frais|^piment$/i, 0.50, "pièce"],
   [/ketchup/i, 1.50, "flacon"], [/miel/i, 3.50, "pot"], [/lait/i, 0.95, "1 L"], [/ma[iï]zena/i, 1.80, "boîte"],
   [/moutarde à l'ancienne/i, 1.50, "pot"], [/moutarde/i, 1.00, "pot"], [/[oœ]e?ufs?/i, 1.90, "boîte de 6"],
@@ -3015,7 +3015,7 @@ const pantryPrice = n => { const e = PANTRY_PRICE.find(([re]) => re.test(n)); re
 const NAME_FIX = [
   [/cornichon|jus du bocal/i, "cornichons"], [/ciboulette|oignon vert/i, "ciboulette"], [/oignon rouge/i, "oignon rouge"], [/oignon frais|rondelles d'oignon/i, "oignon frais"],
   [/moulin à poivre/i, "sel & poivre"], [/levure boulang/i, "levure boulangère"], [/levure chimique/i, "levure chimique"],
-  [/citron vert/i, "citron vert"], [/jus de citron/i, "citron"], [/gingembre/i, "gingembre"], [/avocat/i, "avocat"], [/jalape/i, "jalapeños"],
+  [/citron vert/i, "jus de citron vert"], [/citrons?\b/i, "jus de citron"], [/gingembre/i, "gingembre"], [/avocat/i, "avocat"], [/jalape/i, "jalapeños"],
   [/biscuits au cacao/i, "biscuits au cacao (type Oreo)"], [/cacahuètes/i, "cacahuètes grillées"], [/biscuits à la cuillère/i, "boudoirs"],
   [/café/i, "café"], [/huile d'olive/i, "huile"], [/pépites/i, "pépites de chocolat"], [/pâte à tartiner/i, "pâte à tartiner"],
 ];
@@ -3024,11 +3024,11 @@ const KIND_OF = { pates: /p[aâ]tes|penne|spaghetti|macaroni|coquillette|fusilli
 /* « Il en faut : … » pour un ingrédient du placard */
 function pantryQtyText(name, u){
   const half = x => { const r = Math.round(x * 2) / 2; const w = Math.floor(r); return r === w ? String(w) : (w ? w : "") + "½"; };
-  if (/citron/i.test(name)) {   // jus de citron -> nombre de citrons (1 citron ≈ 3 c. à soupe de jus)
-    const n = (u["pièce"] || 0) + (u["c. à soupe"] || 0) / 3 + (u["c. à café"] || 0) / 9 + (u.ml || 0) / 45;
-    const k = Math.max(1, Math.ceil(n * 2) / 2);
-    return `${half(k)} ${name.replace(/citrons?/, k > 1 ? "citrons" : "citron")}`;
+  if (/^jus de citron/i.test(name)) {   // jus en bouteille : 1 citron ≈ 3 c. à soupe ≈ 45 ml
+    const cs = (u["pièce"] || 0) * 3 + (u["c. à soupe"] || 0) + (u["c. à café"] || 0) / 3 + (u.ml || 0) / 15;
+    return `${half(Math.max(.5, cs))} c. à soupe (≈ ${Math.ceil(cs * 15 / 5) * 5} ml)`;
   }
+  if (/zeste/i.test(name)) { const n = Math.ceil(u["pièce"] || 1); return `${n} ${n > 1 ? "citrons" : "citron"}`; }
   const parts = [];
   if (u["pièce"]) parts.push(half(Math.max(.5, u["pièce"])) + (u["pièce"] > 1 ? " pièces" : " pièce"));
   if (u.cube) parts.push(Math.ceil(u.cube) + (u.cube > 1 ? " cubes" : " cube"));
@@ -3081,6 +3081,11 @@ function shoppingList(){
         if (/^eau\b/i.test(name)) return;
         const fx = NAME_FIX.find(([re]) => re.test(name)); if (fx) name = fx[1];
         pantry.set(norm(name), name);
+        if (/^jus de citron/.test(name) && /zeste/i.test(it.n) && idx === 0) {   // le zeste demande un vrai citron
+          const zn = name.replace("jus de citron", "citron") + " (pour le zeste)", zk = norm(zn);
+          pantry.set(zk, zn); pq[zk] = pq[zk] || {}; pq[zk]["pièce"] = (pq[zk]["pièce"] || 0) + (it.q || 1) * fac;
+        }
+        if (/trait/i.test(part)) { qq = 1; uu = "c. à café"; }
         if (qq && name !== "sel & poivre") {
           const unit = uu === "cl" ? "ml" : /^pinc/.test(uu) ? "pincée" : uu || (/gousse/i.test(part) ? "gousse" : "pièce");
           const q = uu === "cl" ? qq * 10 : qq, key = norm(name);
