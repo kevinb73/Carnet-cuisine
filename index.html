@@ -2820,7 +2820,17 @@ const PARTS = {
   "curry-dinde-epinards":{dinde:.6,epinards:.4,pulpe:.2,fromageblanc:.2,oignons:.15,basmati:.22,extra:.3},
   "couscous-boulettes":{hachevolaille:.5,poischiches:.24,carottes:.2,courgettes:.4,pulpe:.4,oignons:.1,semoule:.2,extra:.4},
   "tandoori-choufleur":{poulet:.6,fromageblanc:.15,choufleur:.6,petitspois:.2,basmati:.16,extra:.4},
-};/* cheat meals : quantités de courses tirées des ingrédients (champ k), ramenées à 4 portions comme le reste */
+};/* plats avec pommes de terre en morceaux : elles se gorgent d'eau à la congélation -> frigo uniquement, à manger en premier */
+const NOFREEZE = new Set(["poulet","goulash","boulettes-suedoises","poulet-provencal","colombo","porc-moutarde","poule-au-pot","poulet-bbq","burger-cheese"]);
+RECIPES.forEach(r => {
+  if (!NOFREEZE.has(r.id)) return;
+  r.nofreeze = true;
+  const last = r.steps[r.steps.length - 1];
+  r.steps[r.steps.length - 1] = Object.assign({}, last, {
+    text: last.text.replace(/<b>3 au frigo<\/b>[^.]*\./, "<b>Tout au frigo</b>, à manger en premier (3 jours maximum) : les pommes de terre ne supportent pas la congélation."),
+    tip: "Plus de 3 boîtes ? Congèle seulement la viande et la sauce, sans les pommes de terre. Le jour J, refais des pommes de terre : 20 min à la vapeur, ou 8 min au micro-ondes dans un bol couvert avec un fond d'eau." });
+});
+/* cheat meals : quantités de courses tirées des ingrédients (champ k), ramenées à 4 portions comme le reste */
 CHEATS.forEach(r => {
   const p = { extra: r.extra * 4 };
   r.ingredients.forEach(g => g.items.forEach(it => {
@@ -3274,7 +3284,10 @@ function buildPlan(list, opts){
   if (list.length) steps.push({ title: "Mise en boîtes", recipe: "Fin", robot: null,
     text: "Pèse chaque plat, l'appli te dit combien mettre dans chaque boîte.",
     portion: list.map(m => { const r = recipeById(m.id); return { title: r.title, n: mealsOf(m), starch: starchOf(r) }; }),
-    tip: "3 jours au frigo maximum : mets au frigo les plats des 3 premiers jours, le reste au congélateur. Étiquette avec la date." });
+    tip: (nf => nf.length
+      ? `Au frigo en premier, à manger dans les 3 jours : ${nf.map(m => recipeById(m.id).title).join(", ")} (pommes de terre, ne se congèlent pas). ${nf.reduce((t, m) => t + mealsOf(m), 0) >= 3 ? "Tous les autres plats : au congélateur." : "Les autres plats : de quoi compléter jusqu'à 3 jours au frigo, le reste au congélateur."} Étiquette avec la date.`
+        + (nf.reduce((t, m) => t + mealsOf(m), 0) > 3 ? " Plus de 3 boîtes avec pommes de terre : congèle seulement viande et sauce, et refais les pommes de terre le jour J." : "")
+      : "3 jours au frigo maximum : mets au frigo les plats des 3 premiers jours, le reste au congélateur. Étiquette avec la date.")(list.filter(m => recipeById(m.id).nofreeze)) });
   return { id: "plan", title: "Plan du dimanche", steps, minutes, runs: runs.length, meals: total, stoveId };
 }
 /* temps gagné si on cuit une recette à la casserole */
@@ -3621,12 +3634,12 @@ function renderMenu(){
         <div class="row ${animIn ? "rise" : ""}" style="--i:${i}">
           <button class="tap" data-open="${r.id}" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:left">
             ${tileHtml(r)}
-            <div class="main"><div class="ttl">${r.title}</div><div class="meta">${meals} repas · ${r.kcal} kcal · ${batchesOf(m) > 1 ? `${batchesOf(m)} fournées (${splitBatches(meals).join("+")})` : "1 fournée"}</div></div>
+            <div class="main"><div class="ttl">${r.title}</div><div class="meta">${r.nofreeze ? `<span style="color:var(--tint)">Frigo seulement · </span>` : ""}${meals} repas · ${r.kcal} kcal · ${batchesOf(m) > 1 ? `${batchesOf(m)} fournées (${splitBatches(meals).join("+")})` : "1 fournée"}</div></div>
           </button>
           <div class="stepper mstep"><button data-menun="${r.id}" data-d="-1" aria-label="Un repas de moins">${ICON.minus}</button><span class="val">${meals}</span><button data-menun="${r.id}" data-d="1" aria-label="Un repas de plus">${ICON.plus}</button></div>
           <button class="circle" data-more="${r.id}" aria-label="Plus d'options" style="color:var(--label2);width:28px;height:28px">${ICON.more}</button>
         </div>`; }).join("")}</div>
-        <div class="sect-f">Le chiffre = nombre de repas du plat. − / + l’ajuste un par un, l’appli répartit en fournées de 4 portions maximum (la taille du bol). « ··· » pour remplacer ou retirer.</div>`
+        <div class="sect-f">Le chiffre = nombre de repas du plat. − / + l’ajuste un par un, l’appli répartit en fournées de 4 portions maximum (la taille du bol). « ··· » pour remplacer ou retirer.${(n => n ? ` <b>Frigo seulement</b> = plat avec pommes de terre : il ne se congèle pas, mange-le dans les 3 jours.${n > 3 ? ` Tu en as ${n} repas cette semaine : au-delà de 3, congèle viande et sauce sans les pommes de terre.` : ""}` : "")(meals.filter(m => recipeById(m.id).nofreeze).reduce((t, m) => t + mealsOf(m), 0))}</div>`
       : `<div class="group"><div class="empty"><div class="e">🍽️</div>Aucun plat pour l'instant.<br>Choisis-en dans l'onglet Recettes.</div></div>`}
     </div>
     <div class="sect pdjsect">
@@ -3658,7 +3671,7 @@ function renderMenu(){
       : `<div class="sect"><div class="group"><button class="row" data-act="addcheat"><div class="main"><div class="ttl">🍔 Prévoir un plaisir pour le week-end</div><div class="meta">Burgers, pizzas, tacos, desserts… 900 à 1 200 kcal le repas complet</div></div>${ICON.chev}</button></div></div>`)(cheatMenu())}
     <div class="sect"><div class="group"><button class="row" data-act="onions"><div class="main"><div class="ttl">Oignons frais</div><div class="meta">${FRESH_ONION ? "Le robot les hache en 5 s. Désactive si tu achètes des oignons émincés surgelés." : "Recettes prévues pour des oignons émincés surgelés."}</div></div><span class="switch ${FRESH_ONION ? "on" : ""}"></span></button></div></div>
     <div class="sect"><div class="group"><button class="row" data-act="glass"><div class="main"><div class="ttl">Liquid Glass</div><div class="meta">Le nouveau style d'Apple, en essai</div></div><span class="switch ${document.body.classList.contains("lg") ? "on" : ""}"></span></button></div></div>
-    <p class="note" style="margin-top:28px;text-align:center">Version iPhone · 02/12</p>
+    <p class="note" style="margin-top:28px;text-align:center">Version iPhone · 07/12</p>
   </div>`;
   requestAnimationFrame(() => requestAnimationFrame(() => { const c = $("home").querySelector(".fgc"); if (c) c.style.strokeDashoffset = c.dataset.off; }));
 }
@@ -3673,7 +3686,7 @@ function recipeRow(r, i){
   return `<div class="row ${animIn ? "rise" : ""}" style="--i:${Math.min(i, 12)}">
     <button data-open="${r.id}" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:left">
       ${tileHtml(r)}
-      <div class="main"><div class="ttl">${r.title}</div><div class="meta">${r.kcal} kcal · ${r.protein} g prot. · ${r.pdj ? r.when : r.minutes + " min"} · ${euro(costOf(r))}</div></div>
+      <div class="main"><div class="ttl">${r.title}</div><div class="meta">${r.kcal} kcal · ${r.protein} g prot. · ${r.pdj ? r.when : r.minutes + " min"} · ${euro(costOf(r))}${r.nofreeze ? " · frigo seulement" : ""}</div></div>
     </button>
     <button class="circle ${on ? "on" : ""}" data-toggle="${r.id}" aria-label="${on ? "Retirer du menu" : "Ajouter au menu"}">${on ? ICON.check : ICON.plus}</button>
   </div>`;
@@ -3825,7 +3838,7 @@ function renderDetail(){
       <div class="sect-f">Ingrédients pour ${r.batch ? plural(detailMeals(r), "matin") : "1 matin"}. La liste de courses compte ${plural(detailMeals(r), "matin")}.</div>` : `
       <div class="group"><div class="row"><div class="main"><div class="ttl">Nombre de repas</div><div class="meta">${detailMeals(r) > MAXB ? `${splitBatches(detailMeals(r)).length} fournées (${splitBatches(detailMeals(r)).join("+")})` : "1 fournée"} · ${euro(costOf(r) * detailMeals(r))}${on ? " · synchronisé avec le menu" : ""}</div></div>
         <div class="stepper mstep"><button data-act="less" aria-label="Un repas de moins">${ICON.minus}</button><span class="val">${detailMeals(r)}</span><button data-act="more" aria-label="Un repas de plus">${ICON.plus}</button></div></div></div>
-      <div class="sect-f">Les ingrédients ci-dessous sont calculés pour ${plural(detailMeals(r), "repas").replace("repass","repas")}.</div>`}
+      <div class="sect-f">Les ingrédients ci-dessous sont calculés pour ${plural(detailMeals(r), "repas").replace("repass","repas")}.${r.nofreeze ? " <b>Ne se congèle pas</b> : les pommes de terre se gorgent d'eau. Tout au frigo, à manger dans les 3 jours." : ""}</div>`}
     </div>
     ${r.ingredients.map((g, gi) => `<div class="sect"><div class="sect-h"><span>${g.group}</span></div><div class="group ing">
       ${g.items.map((it, ii) => { const key = gi + "-" + ii, done = doneIng.includes(key); return `
