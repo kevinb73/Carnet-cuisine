@@ -3576,7 +3576,7 @@ const recipeById = id => ALL.find(r => r.id === id);
 const plural = (n, w) => `${n} ${w}${n > 1 ? "s" : ""}`;
 const hm = min => min >= 60 ? `${Math.floor(min/60)} h ${String(min%60).padStart(2,"0")}` : `${min} min`;
 
-const FILTERS = ["Tout","Burgers","Tacos","Semoule","Riz","Pâtes","Pommes de terre","Lentilles","Vapeur","Épicé","Sauce"];
+const FILTERS = ["Tout","⭐ Favoris","Burgers","Tacos","Semoule","Riz","Pâtes","Pommes de terre","Lentilles","Vapeur","Épicé","Sauce"];
 let filter = store.get("filter","Tout");
 
 /* ---------- toast & feuille d'actions ---------- */
@@ -3775,7 +3775,7 @@ function renderMenu(){
       : `<div class="sect"><div class="group"><button class="row" data-act="addcheat"><div class="main"><div class="ttl">🍔 Prévoir un plaisir pour le week-end</div><div class="meta">Burgers, pizzas, tacos, desserts… 900 à 1 200 kcal le repas complet</div></div>${ICON.chev}</button></div></div>`)(cheatMenu())}
     <div class="sect"><div class="group"><button class="row" data-act="onions"><div class="main"><div class="ttl">Oignons frais</div><div class="meta">${FRESH_ONION ? "Le robot les hache en 5 s. Désactive si tu achètes des oignons émincés surgelés." : "Recettes prévues pour des oignons émincés surgelés."}</div></div><span class="switch ${FRESH_ONION ? "on" : ""}"></span></button></div></div>
     <div class="sect"><div class="group"><button class="row" data-act="glass"><div class="main"><div class="ttl">Liquid Glass</div><div class="meta">Le nouveau style d'Apple, en essai</div></div><span class="switch ${document.body.classList.contains("lg") ? "on" : ""}"></span></button></div></div>
-    <p class="note" style="margin-top:28px;text-align:center">Version iPhone · 07/12</p>
+    <p class="note" style="margin-top:28px;text-align:center">Version iPhone · 09/12</p>
   </div>`;
   requestAnimationFrame(() => requestAnimationFrame(() => { const c = $("home").querySelector(".fgc"); if (c) c.style.strokeDashoffset = c.dataset.off; }));
 }
@@ -3783,14 +3783,17 @@ function renderMenu(){
 /* ---------- RECETTES ---------- */
 let query = "";
 let rkind = store.get("rkind", "repas");
-const CHEAT_FILTERS = ["Tout","Burgers","Poulet","Snacks","Mexicain","Pizzas","Pâtes & gratins","Asiatique","Desserts"];
+const FAV = "⭐ Favoris";
+const favs = () => new Set(store.get("favs", []));
+const noteOf = id => (store.get("notes", {}) || {})[id] || "";
+const CHEAT_FILTERS = ["Tout",FAV,"Burgers","Poulet","Snacks","Mexicain","Pizzas","Pâtes & gratins","Asiatique","Desserts"];
 let cfilter = "Tout";
 function recipeRow(r, i){
   const on = inMenu(r.id);
   return `<div class="row ${animIn ? "rise" : ""}" style="--i:${Math.min(i, 12)}">
     <button data-open="${r.id}" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:left">
       ${tileHtml(r)}
-      <div class="main"><div class="ttl">${r.title}</div><div class="meta">${r.kcal} kcal · ${r.protein} g prot. · ${r.pdj ? r.when : r.minutes + " min"} · ${euro(costOf(r))}${r.nofreeze ? " · frigo seulement" : ""}</div></div>
+      <div class="main"><div class="ttl">${favs().has(r.id) ? "⭐ " : ""}${r.title}</div><div class="meta">${noteOf(r.id) ? "📝 " : ""}${r.kcal} kcal · ${r.protein} g prot. · ${r.pdj ? r.when : r.minutes + " min"} · ${euro(costOf(r))}${r.nofreeze ? " · frigo seulement" : ""}</div></div>
     </button>
     <button class="circle ${on ? "on" : ""}" data-toggle="${r.id}" aria-label="${on ? "Retirer du menu" : "Ajouter au menu"}">${on ? ICON.check : ICON.plus}</button>
   </div>`;
@@ -3816,12 +3819,43 @@ function renderRecipes(){
 function renderRecipeList(){
   const q = norm(query.trim());
   const P = rkind === "pdj", CH = rkind === "cheat", f = CH ? cfilter : filter;
-  const list = (CH ? CHEATS : P ? BREAKFASTS : RECIPES).filter(r => (P || f === "Tout" || (r.tags||[]).includes(f)) && (!q || norm(r.title + " " + r.blurb).includes(q)));
+  const list = (CH ? CHEATS : P ? BREAKFASTS : RECIPES).filter(r => (P || f === "Tout" || (f === FAV ? favs().has(r.id) : (r.tags||[]).includes(f))) && (!q || norm(r.title + " " + r.blurb).includes(q)));
   $("rlist").innerHTML = list.map(recipeRow).join("") || `<div class="empty"><div class="e">🔍</div>Aucune recette ne correspond.</div>`;
   $("rfoot").textContent = CH ? `${plural(list.length, "recette")} pour 1 personne, à cuisiner le jour même. Plat : 550 à 850 kcal. Dessert : 330 à 400 kcal. Plat + dessert = 900 à 1 200 kcal, contre 2 000 à 2 500 pour un menu fast-food avec 2 burgers, frites cheddar et dessert.` : P ? `${plural(list.length, "petit-déjeuner")} · 240 à 460 kcal, 16 à 31 g de protéines. Le + ajoute aux matins de la semaine.` : `${plural(list.length, "recette")} · environ 380 à 590 kcal et 36 g de protéines minimum par portion. Le + ajoute au menu.`;
 }
 
 /* ---------- COURSES ---------- */
+/* ---------- PANIERS TITRES REPAS ----------
+   Les titres repas sont plafonnés par jour : on répartit la liste en commandes sous le plafond,
+   avec une marge parce que les prix de l'appli sont des estimations. */
+const TR_MARGIN = 2;
+function splitBaskets(items, cap){
+  const limit = cap - TR_MARGIN, bins = [], card = [];
+  [...items].sort((a, b) => b.price - a.price).forEach(it => {
+    if (it.price > limit) { card.push(it); return; }
+    const b = bins.find(b => b.total + it.price <= limit);
+    if (b) { b.items.push(it); b.total += it.price; } else bins.push({ items: [it], total: it.price });
+  });
+  return { bins, card };
+}
+let lastSplit = null;
+function splitHtml(items){
+  const cap = store.get("tr-cap", 25), on = store.get("split-on", false);
+  if (!items.length) return "";
+  if (!on) return `<div class="sect"><div class="group"><button class="row" data-act="spliton"><div class="main"><div class="ttl">🎟️ Répartir en paniers de ${cap} €</div><div class="meta">Pour payer en titres repas, une commande par jour</div></div>${ICON.chev}</button></div></div>`;
+  const { bins, card } = lastSplit = splitBaskets(items, cap);
+  return `<div class="sect">
+      <div class="sect-h"><span>🎟️ Paniers titres repas</span><button class="act" data-act="splitoff">Masquer</button></div>
+      <div class="group">
+        <div class="row"><div class="main"><div class="ttl">Plafond par jour</div><div class="meta">${plural(bins.length, "commande")} · ${TR_MARGIN} € de marge par panier</div></div>
+          <div class="stepper mstep"><button data-act="capless" aria-label="Plafond moins 1 €">${ICON.minus}</button><span class="val">${cap} €</span><button data-act="capmore" aria-label="Plafond plus 1 €">${ICON.plus}</button></div></div>
+        ${bins.map((b, i) => `<div class="row" style="align-items:flex-start"><div class="main"><div class="ttl">Commande ${i + 1} · ~${euro(b.total)}</div><div class="meta">${b.items.map(x => esc(x.name)).join(" · ")}</div></div>
+          <button class="pbuy" data-copybin="${i}" aria-label="Copier la commande ${i + 1}">Copier</button></div>`).join("")}
+        ${card.length ? `<div class="row"><div class="main"><div class="ttl">Par carte bancaire</div><div class="meta">${card.map(x => esc(x.name) + " (~" + euro(x.price) + ")").join(" · ")} : plus cher que le plafond à lui seul.</div></div></div>` : ""}
+      </div>
+      <div class="sect-f">Les plus gros articles d'abord, pour remplir chaque panier au mieux. Les prix étant estimés, vérifie le total du drive avant de payer : la marge de ${TR_MARGIN} € couvre les écarts habituels. Les lignes cochées ne sont pas comptées.</div>
+    </div>`;
+}
 function renderCourses(){
   const el = $("tab-courses");
   const { need, kinds, pantry, pantryQty } = shoppingList();
@@ -3831,11 +3865,13 @@ function renderCourses(){
   if (store.get("courses-sig", null) !== sig) { store.set("courses-sig", sig); store.set("courses-checked", []); store.set("pantry-have", []); if (cartState.status === "added" || cartState.status === "error") cartState.status = "idle"; }
   const checked = new Set(store.get("courses-checked", []));
   let total = 0;
+  const forSplit = [];   // lignes encore à acheter, pour la répartition en paniers
   const rows = keys.map((k, i) => {
     const it = lookup && lookup.items[k], packs = packsFor(need[k], it);
     const price = it && it.price ? it.price * packs : need[k] * priceOf(k);
     total += price;
     const done = checked.has(k);
+    if (!done) forSplit.push({ name: (t => t.charAt(0).toUpperCase() + t.slice(1))(PRODUCTS[k].kw.replace(/ surgelés?| boîte| morceaux| léger| doux/g, "")), price });
     return `<button class="row ${done ? "done" : ""} ${animIn ? "rise" : ""}" style="--i:${Math.min(i, 12)}" data-ccheck="${k}">
       <span class="check">${ICON.check}</span>
       <div class="main"><div class="ttl">${(t => t.charAt(0).toUpperCase() + t.slice(1))(PRODUCTS[k].kw.replace(/ surgelés?| boîte| morceaux| léger| doux/g, ""))}</div>
@@ -3845,7 +3881,7 @@ function renderCourses(){
   // tout va dans la liste, sauf sel, poivre et huile ; « J'en ai » retire une ligne de la liste
   const have = new Set(store.get("pantry-have", []));
   const extras = pantry.filter(n => !ALWAYS_HAVE.test(n));
-  const buyRows = extras.filter(n => !have.has(norm(n))).map(n => { const k = "p:" + norm(n), done = checked.has(k), pp = pantryPrice(n); total += pp.price; return `
+  const buyRows = extras.filter(n => !have.has(norm(n))).map(n => { const k = "p:" + norm(n), done = checked.has(k), pp = pantryPrice(n); total += pp.price; if (!done) forSplit.push({ name: n.charAt(0).toUpperCase() + n.slice(1), price: pp.price }); return `
         <div class="row ${done ? "done" : ""}"><button class="pmain" data-pcheck="${esc(norm(n))}"><span class="check">${ICON.check}</span><div class="main"><div class="ttl">${esc(n.charAt(0).toUpperCase() + n.slice(1))}</div><div class="meta">${pantryQty[norm(n)] ? "Il en faut " + esc(pantryQty[norm(n)]) + " · " : ""}${pp.pack} · ~${euro(pp.price)}</div></div></button>
         <button class="pbuy" data-pbuy="${esc(norm(n))}" aria-label="J'en ai déjà">J'en ai</button></div>`; }).join("");
   const haveList = extras.filter(n => have.has(norm(n)));
@@ -3873,6 +3909,7 @@ function renderCourses(){
       <div class="group ing">${rows}${buyRows}</div>
       <div class="sect-f">Touche une ligne pour la cocher. « J'en ai » retire de la liste ce que tu as déjà. Sel, poivre et huile ne sont jamais listés.${lookup ? ` Produits choisis au Carrefour Chamnord le ${new Date(lookup.at).toLocaleDateString("fr-FR")}, au meilleur prix au kilo.` : ""}</div>
     </div>
+    ${splitHtml(forSplit)}
     <div class="sect">
       <div class="sect-h"><span>Drive</span></div>
       <button class="btn fill" data-act="copylist">${ICON.cart}Copier la liste</button>
@@ -3926,13 +3963,18 @@ function renderDetail(){
   state.recipe = r; state.portions = r.pdj && !r.batch ? 1 : detailMeals(r);
   pushPage(`<div class="wrap">
     ${tileHtml(r, true)}
-    <div class="tags">${(r.tags||[]).map(t => `<span class="tag">${t}</span>`).join("")}</div>
+    <div class="tags"><button class="tag" data-fav="${r.id}" aria-label="${favs().has(r.id) ? "Retirer des favoris" : "Ajouter aux favoris"}" style="border:0;font:inherit;color:var(--tint);font-weight:600">${favs().has(r.id) ? "⭐ Favori" : "☆ Favori"}</button>${(r.tags||[]).map(t => `<span class="tag">${t}</span>`).join("")}</div>
     <h1 class="title2">${r.title}</h1>
     <p class="blurb">${r.blurb}</p>
     <div class="stats"><div><b>${r.kcal}</b>kcal</div><div><b>${r.protein} g</b>protéines</div><div><b>${r.minutes}</b>minutes</div><div><b>${euro(costOf(r)).replace(" €","")}</b>€ / portion</div></div>
     <div class="btns" style="margin-top:12px">
       <button class="btn ${on ? "ok" : "tint"}" data-toggle="${r.id}">${on ? ICON.check + (r.cheat ? "Prévu" : "Au menu") : ICON.plus + (r.cheat ? "Prévoir ce week-end" : "Ajouter au menu")}</button>
       ${on ? `<button class="btn gray" data-replace="${r.id}">${ICON.reload}Remplacer</button>` : `<button class="btn gray" data-act="cook">${ICON.play.replace('class="i"','class="i" style="fill:currentColor;stroke:none"')}${r.pdj ? "Préparer" : "Cuisiner"}</button>`}
+    </div>
+    <div class="sect" style="margin-top:20px">
+      <div class="sect-h"><span>📝 Mes notes</span></div>
+      <div class="group" style="padding:12px 16px"><textarea data-note="${r.id}" rows="3" placeholder="Tes ajustements : sans haricots, +50 ml d'eau, ½ c. à café d'ail en poudre…" style="width:100%;border:0;background:transparent;color:inherit;font:inherit;resize:vertical;outline:none">${esc(noteOf(r.id))}</textarea></div>
+      <div class="sect-f">Enregistré automatiquement. Ta note s'affiche aussi pendant la cuisson.</div>
     </div>
     <div class="sect">
       ${r.cheat ? `<div class="group"><div class="row"><div class="main"><div class="ttl">Nombre de portions</div><div class="meta">${euro(costOf(r) * detailMeals(r))}${on ? " · dans tes courses" : ""}</div></div>
@@ -4035,6 +4077,7 @@ function renderCook(){
           <button class="tbtn ${state.timerRunning ? "run" : ""}" data-act="timer" aria-label="${state.timerRunning ? "Pause" : "Lancer le minuteur"}">${state.timerLeft === 0 ? ICON.reload.replace('class="i"','class="i" style="fill:none;stroke:currentColor;stroke-width:2.4"') : state.timerRunning ? ICON.pause : ICON.play}</button>
         </div>` : ""}
       ${s.tip ? `<div class="card"><div class="h">${ICON.bulb}Astuce</div>${s.tip}</div>` : ""}
+      ${(nt => nt ? `<div class="card"><div class="h">📝 Ta note</div>${esc(nt).replace(/\n/g, "<br>")}</div>` : "")(noteOf(s.src || r.id))}
       ${g.length ? `<details class="card"><summary>Les mots de cette étape ${ICON.chev}</summary>${g.map(x => `<p><b>${x.term}</b> : ${x.def}</p>`).join("")}</details>` : ""}
     </div>
     <div class="ck-nav">
@@ -4180,6 +4223,16 @@ document.addEventListener("click", async e => {
     list.has(el.dataset.chk) ? list.delete(el.dataset.chk) : list.add(el.dataset.chk);
     store.set(key, [...list]); el.classList.toggle("done"); haptic(); return;
   }
+  if ((el = q("[data-fav]"))) {
+    const id = el.dataset.fav, f = favs(), add = !f.has(id); add ? f.add(id) : f.delete(id); store.set("favs", [...f]);
+    el.textContent = add ? "⭐ Favori" : "☆ Favori"; haptic(); toast(add ? "Ajouté aux favoris" : "Retiré des favoris"); return;
+  }
+  if ((el = q("[data-copybin]"))) {
+    const b = lastSplit && lastSplit.bins[+el.dataset.copybin]; if (!b) return;
+    const txt = `Commande ${+el.dataset.copybin + 1} (~${euro(b.total)})\n` + b.items.map(x => "- " + x.name).join("\n");
+    try { navigator.clipboard.writeText(txt).then(() => toast("Commande copiée"), () => toast("Copie impossible ici")); } catch (e) { toast("Copie impossible ici"); }
+    haptic(); return;
+  }
   if ((el = q("[data-pbuy]"))) {
     const n = el.dataset.pbuy, have = new Set(store.get("pantry-have", [])), had = !have.has(n);
     had ? have.add(n) : have.delete(n); store.set("pantry-have", [...have]);
@@ -4198,6 +4251,8 @@ document.addEventListener("click", async e => {
   if (act === "glass") { const on = !document.body.classList.contains("lg"); document.body.classList.toggle("lg", on); store.set("glass", on); el.querySelector(".switch").classList.toggle("on", on); haptic(12); requestAnimationFrame(() => placeInd()); return; }
   if (act === "openplan") { haptic(); return openPlan(); }
   if (act === "onions") { store.set("onions", FRESH_ONION ? "surgeles" : "frais"); haptic(12); return location.reload(); }
+  if (act === "spliton" || act === "splitoff") { store.set("split-on", act === "spliton"); haptic(); return renderCourses(); }
+  if (act === "capless" || act === "capmore") { store.set("tr-cap", Math.max(10, Math.min(60, store.get("tr-cap", 25) + (act === "capmore" ? 1 : -1)))); haptic(); return renderCourses(); }
   if (act === "addcheat") { rkind = "cheat"; store.set("rkind", rkind); if (pageKind) popPage(); return switchTab("recettes"); }
   if (act === "addpdj") { rkind = "pdj"; store.set("rkind", rkind); if (pageKind) popPage(); return switchTab("recettes"); }
   if (act === "cookplan") return openCook(buildPlan(), true);
@@ -4243,7 +4298,9 @@ document.addEventListener("click", async e => {
 });
 
 document.addEventListener("input", e => {
-  const t = e.target; if (!t.dataset || t.dataset.pw == null) return;
+  const t = e.target;
+  if (t.dataset && t.dataset.note != null) { const n = store.get("notes", {}) || {}; const v = t.value.trim(); if (v) n[t.dataset.note] = t.value; else delete n[t.dataset.note]; store.set("notes", n); return; }
+  if (!t.dataset || t.dataset.pw == null) return;
   pw[t.dataset.pw + t.dataset.k] = t.value;
   const s = state.recipe && state.recipe.steps[state.step]; if (!s || !s.portion) return;
   const i = +t.dataset.pw, o = $("pres-" + i); if (o) o.innerHTML = portionRes(s.portion[i], i);
