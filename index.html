@@ -2579,6 +2579,21 @@ const CHEATS = [
 ];
 
 const ALL = RECIPES.concat(BREAKFASTS, CHEATS);
+/* jus de citron : acheté en bouteille, donc donné en cuillères (1 citron ≈ 3 c. à soupe de jus) */
+ALL.forEach(r => r.ingredients.forEach(g => g.items = g.items.map(it => {
+  const m = typeof it.q === "number" && !it.u && it.n.match(/^citrons?( vert)?(?: \((jus|jus \+ zeste|zeste \+ jus)\))?$/i);
+  if (m && (m[2] || !/^citrons?$/i.test(it.n) || true)) {
+    const vert = m[1] ? " vert" : "", zest = /zeste/i.test(it.n);
+    return Object.assign({}, it, { q: Math.round(it.q * 3 * 2) / 2, u: "c. à soupe",
+      n: `jus de citron${vert} en bouteille` + (zest ? ` (+ zeste de ${it.q} citron${it.q > 1 ? "s" : ""}, facultatif)` : ""), zest: zest ? it.q : undefined });
+  }
+  if (/^citron vert \+/i.test(it.n) && typeof it.q === "number" && !it.u)
+    return Object.assign({}, it, { q: Math.round(it.q * 3 * 2) / 2, u: "c. à soupe", n: it.n.replace(/^citron vert/i, "jus de citron vert") });
+  if (/\+ 1 citron vert$/i.test(it.n)) return Object.assign({}, it, { n: it.n.replace(/1 citron vert$/i, "3 c. à soupe de jus de citron vert") });
+  if (/^trait de jus de citron vert/i.test(it.n)) return Object.assign({}, it, { q: 1, u: "c. à café", n: it.n.replace(/^trait de /i, "") });
+  if (/\+ jus de citron$/i.test(it.n)) return Object.assign({}, it, { n: it.n.replace(/jus de citron$/i, "1 c. à café de jus de citron") });
+  return it;
+})));
 const isPdj = id => { const r = ALL.find(x => x.id === id); return !!(r && r.pdj); };
 const isCheat = id => { const r = ALL.find(x => x.id === id); return !!(r && r.cheat); };
 const GOAL_PDJ = 7;
@@ -3199,7 +3214,7 @@ function shoppingList(){
         pantry.set(norm(name), name);
         if (/^jus de citron/.test(name) && /zeste/i.test(it.n) && idx === 0) {   // le zeste demande un vrai citron
           const zn = name.replace("jus de citron", "citron") + " (pour le zeste)", zk = norm(zn);
-          pantry.set(zk, zn); pq[zk] = pq[zk] || {}; pq[zk]["pièce"] = (pq[zk]["pièce"] || 0) + (it.q || 1) * fac;
+          pantry.set(zk, zn); pq[zk] = pq[zk] || {}; pq[zk]["pièce"] = (pq[zk]["pièce"] || 0) + (it.zest || it.q || 1) * fac;
         }
         if (/trait/i.test(part)) { qq = 1; uu = "c. à café"; }
         if (qq && name !== "sel & poivre") {
@@ -3775,7 +3790,7 @@ function renderMenu(){
       : `<div class="sect"><div class="group"><button class="row" data-act="addcheat"><div class="main"><div class="ttl">🍔 Prévoir un plaisir pour le week-end</div><div class="meta">Burgers, pizzas, tacos, desserts… 900 à 1 200 kcal le repas complet</div></div>${ICON.chev}</button></div></div>`)(cheatMenu())}
     <div class="sect"><div class="group"><button class="row" data-act="onions"><div class="main"><div class="ttl">Oignons frais</div><div class="meta">${FRESH_ONION ? "Le robot les hache en 5 s. Désactive si tu achètes des oignons émincés surgelés." : "Recettes prévues pour des oignons émincés surgelés."}</div></div><span class="switch ${FRESH_ONION ? "on" : ""}"></span></button></div></div>
     <div class="sect"><div class="group"><button class="row" data-act="glass"><div class="main"><div class="ttl">Liquid Glass</div><div class="meta">Le nouveau style d'Apple, en essai</div></div><span class="switch ${document.body.classList.contains("lg") ? "on" : ""}"></span></button></div></div>
-    <p class="note" style="margin-top:28px;text-align:center">Version iPhone · 09/12</p>
+    <p class="note" style="margin-top:28px;text-align:center">Version iPhone · 21/12</p>
   </div>`;
   requestAnimationFrame(() => requestAnimationFrame(() => { const c = $("home").querySelector(".fgc"); if (c) c.style.strokeDashoffset = c.dataset.off; }));
 }
