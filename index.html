@@ -2579,6 +2579,20 @@ const CHEATS = [
 ];
 
 const ALL = RECIPES.concat(BREAKFASTS, CHEATS);
+/* bouillon : on sépare le cube et l'eau pour que l'étape affiche les deux, avec la bonne quantité d'eau */
+ALL.forEach(r => {
+  let split = false;
+  r.ingredients.forEach(g => g.items = g.items.flatMap(it => {
+    let m = it.u === "ml" && it.n.match(/^eau \+ (\d+|½) (cubes? de bouillon.*)$/i), water, cubes, name;
+    if (m) { water = it.q; cubes = m[1] === "½" ? .5 : +m[1]; name = m[2]; }
+    else if ((m = !it.u && it.n.match(/^(cubes? de bouillon.*?) \+ (\d+) ml d'eau$/i))) { water = +m[2]; cubes = it.q; name = m[1]; }
+    else return [it];
+    split = true;
+    return [{ q: water, u: "ml", n: "eau" }, { q: cubes, u: "", n: cubes > 1 ? name : name.replace(/^cubes/i, "cube") }];
+  }));
+  if (split) r.steps = r.steps.map(st => /<b>(le )?bouillon<\/b>/.test(st.text || "")
+    ? Object.assign({}, st, { text: st.text.replace(/<b>(le )?bouillon<\/b>/, "<b>le cube de bouillon</b> émietté + <b>eau</b>") }) : st);
+});
 /* jus de citron : acheté en bouteille, donc donné en cuillères (1 citron ≈ 3 c. à soupe de jus) */
 ALL.forEach(r => r.ingredients.forEach(g => g.items = g.items.map(it => {
   const m = typeof it.q === "number" && !it.u && it.n.match(/^citrons?( vert)?(?: \((jus|jus \+ zeste|zeste \+ jus)\))?$/i);
@@ -3188,7 +3202,7 @@ function shoppingList(){
       }
     }
     for (const g of r.ingredients) for (const it of g.items) {
-      if (/cube/i.test(it.n)) {
+      if (/cubes? de bouillon/i.test(it.n)) {
         pantry.set("cubes de bouillon", "cubes de bouillon");
         const mc = it.n.match(/([\d½]+)\s*cubes?/i), nb = mc ? (mc[1] === "½" ? .5 : +mc[1]) : (/^\s*cubes?/i.test(it.n) && typeof it.q === "number" ? it.q : 1);
         const key = norm("cubes de bouillon"); pq[key] = pq[key] || {}; pq[key].cube = (pq[key].cube || 0) + nb * mealsOf(m) / (r.base || 4);
