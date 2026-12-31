@@ -3883,7 +3883,7 @@ function renderMenu(){
       : `<div class="sect"><div class="group"><button class="row" data-act="addcheat"><div class="main"><div class="ttl">🍔 Prévoir un plaisir pour le week-end</div><div class="meta">Burgers, pizzas, tacos, desserts… 900 à 1 200 kcal le repas complet</div></div>${ICON.chev}</button></div></div>`)(cheatMenu())}
     <div class="sect"><div class="group"><button class="row" data-act="onions"><div class="main"><div class="ttl">Oignons frais</div><div class="meta">${FRESH_ONION ? "Le robot les hache en 5 s. Désactive si tu achètes des oignons émincés surgelés." : "Recettes prévues pour des oignons émincés surgelés."}</div></div><span class="switch ${FRESH_ONION ? "on" : ""}"></span></button></div></div>
     <div class="sect"><div class="group"><button class="row" data-act="glass"><div class="main"><div class="ttl">Liquid Glass</div><div class="meta">Le nouveau style d'Apple, en essai</div></div><span class="switch ${document.body.classList.contains("lg") ? "on" : ""}"></span></button></div></div>
-    <p class="note" style="margin-top:28px;text-align:center">Version iPhone · 27/12</p>
+    <p class="note" style="margin-top:28px;text-align:center">Version iPhone · 31/12</p>
   </div>`;
   requestAnimationFrame(() => requestAnimationFrame(() => { const c = $("home").querySelector(".fgc"); if (c) c.style.strokeDashoffset = c.dataset.off; }));
 }
@@ -3966,13 +3966,40 @@ function splitHtml(items){
       <div class="sect-f">Les plus gros articles d'abord, pour remplir chaque panier au mieux. Les prix étant estimés, vérifie le total du drive avant de payer : la marge de ${TR_MARGIN} € couvre les écarts habituels. Les lignes cochées ne sont pas comptées.</div>
     </div>`;
 }
+/* La liste elle-même, découpée en paniers sous le plafond des titres repas.
+   Une ligne cochée reste dans son panier (on l'a déjà mise dans ce panier du drive) ;
+   les lignes restantes se répartissent autour, plus chères d'abord. */
+let lastAssign = {};
+function splitGroups(items){
+  const cap = store.get("tr-cap", 25), limit = cap - TR_MARGIN, pins = store.get("tr-assign", {}) || {};
+  const bins = [], card = [], assign = {};
+  const bin = i => (bins[i] = bins[i] || { items: [], total: 0, done: 0 });
+  items.filter(it => it.done && pins[it.key] != null && pins[it.key] >= 0).forEach(it => { const b = bin(pins[it.key]); b.items.push(it); b.total += it.price; b.done += it.price; assign[it.key] = pins[it.key]; });
+  items.filter(it => !(it.done && pins[it.key] != null && pins[it.key] >= 0)).sort((a, b) => b.price - a.price).forEach(it => {
+    if (it.price > limit) { card.push(it); assign[it.key] = -1; return; }
+    let i = 0; while (bins[i] && bins[i].total + it.price > limit) i++;
+    const b = bin(i); b.items.push(it); b.total += it.price; if (it.done) b.done += it.price; assign[it.key] = i;
+  });
+  // les lignes cochées avant d'activer les paniers prennent leur place définitive
+  items.forEach(it => { if (it.done && pins[it.key] == null) pins[it.key] = assign[it.key]; });
+  store.set("tr-assign", pins); lastAssign = assign;
+  const order = it => [it.done ? 1 : 0, it.name];
+  const list = arr => arr.slice().sort((a, b) => order(a)[0] - order(b)[0] || order(a)[1].localeCompare(order(b)[1], "fr")).map(it => it.html).join("");
+  lastSplit = { bins, card };
+  return `<div class="group" style="margin-bottom:10px"><div class="row"><div class="main"><div class="ttl">Plafond par jour</div><div class="meta">${plural(bins.filter(Boolean).length, "panier")}${card.length ? " + carte bancaire" : ""} · ${TR_MARGIN} € de marge par panier</div></div>
+      <div class="stepper mstep"><button data-act="capless" aria-label="Plafond moins 1 €">${ICON.minus}</button><span class="val">${cap} €</span><button data-act="capmore" aria-label="Plafond plus 1 €">${ICON.plus}</button></div></div></div>
+    ${bins.map((b, i) => b ? `<div class="sect-h" style="margin-top:14px"><span>🎟️ Panier ${i + 1} · ~${euro(b.total)} / ${cap} €</span><button class="act" data-copybin="${i}">Copier</button></div>
+      <div class="sub" style="margin:-2px 0 6px 4px;font-size:13px">${b.done ? `Déjà pris : ~${euro(b.done)} · reste à prendre : ~${euro(b.total - b.done)}` : `Marge sous le plafond : ~${euro(cap - b.total)}`}${b.done >= b.total - 0.001 ? " · ✓ complet" : ""}</div>
+      <div class="group ing">${list(b.items)}</div>` : "").join("")}
+    ${card.length ? `<div class="sect-h" style="margin-top:14px"><span>💳 Par carte bancaire</span></div><div class="group ing">${list(card)}</div>` : ""}`;
+}
 function renderCourses(){
   const el = $("tab-courses");
   const { need, kinds, pantry, pantryQty } = shoppingList();
   const keys = Object.keys(need).sort((a, b) => PRODUCTS[a].kw.localeCompare(PRODUCTS[b].kw, "fr"));
   // nouvelle sélection de plats = nouvelle liste : on oublie les cases cochées des courses précédentes
   const sig = menu.map(m => m.id).sort().join(",");
-  if (store.get("courses-sig", null) !== sig) { store.set("courses-sig", sig); store.set("courses-checked", []); store.set("pantry-have", []); if (cartState.status === "added" || cartState.status === "error") cartState.status = "idle"; }
+  if (store.get("courses-sig", null) !== sig) { store.set("courses-sig", sig); store.set("courses-checked", []); store.set("pantry-have", []); store.set("tr-assign", {}); if (cartState.status === "added" || cartState.status === "error") cartState.status = "idle"; }
   const checked = new Set(store.get("courses-checked", []));
   let total = 0;
   const forSplit = [];   // lignes encore à acheter, pour la répartition en paniers
@@ -3981,19 +4008,19 @@ function renderCourses(){
     const price = it && it.price ? it.price * packs : need[k] * priceOf(k);
     total += price;
     const done = checked.has(k);
-    if (!done) forSplit.push({ name: (t => t.charAt(0).toUpperCase() + t.slice(1))(PRODUCTS[k].kw.replace(/ surgelés?| boîte| morceaux| léger| doux/g, "")), price });
-    return `<button class="row ${done ? "done" : ""} ${animIn ? "rise" : ""}" style="--i:${Math.min(i, 12)}" data-ccheck="${k}">
+    const name = (t => t.charAt(0).toUpperCase() + t.slice(1))(PRODUCTS[k].kw.replace(/ surgelés?| boîte| morceaux| léger| doux/g, ""));
+    return (h => (forSplit.push({ key: k, name, price, done, html: h }), h))(`<button class="row ${done ? "done" : ""} ${animIn ? "rise" : ""}" style="--i:${Math.min(i, 12)}" data-ccheck="${k}">
       <span class="check">${ICON.check}</span>
       <div class="main"><div class="ttl">${(t => t.charAt(0).toUpperCase() + t.slice(1))(PRODUCTS[k].kw.replace(/ surgelés?| boîte| morceaux| léger| doux/g, ""))}</div>
         <div class="meta">${needText(k, need, kinds)}${it ? ` · ${packs} × ${esc(it.title)}` : ""}</div></div>
-      <span class="trail">${euro(price)}</span></button>`;
+      <span class="trail">${euro(price)}</span></button>`);
   }).join("");
   // tout va dans la liste, sauf sel, poivre et huile ; « J'en ai » retire une ligne de la liste
   const have = new Set(store.get("pantry-have", []));
   const extras = pantry.filter(n => !ALWAYS_HAVE.test(n));
-  const buyRows = extras.filter(n => !have.has(norm(n))).map(n => { const k = "p:" + norm(n), done = checked.has(k), pp = pantryPrice(n); total += pp.price; if (!done) forSplit.push({ name: n.charAt(0).toUpperCase() + n.slice(1), price: pp.price }); return `
+  const buyRows = extras.filter(n => !have.has(norm(n))).map(n => { const k = "p:" + norm(n), done = checked.has(k), pp = pantryPrice(n); total += pp.price; return (h => (forSplit.push({ key: k, name: n.charAt(0).toUpperCase() + n.slice(1), price: pp.price, done, html: h }), h))(`
         <div class="row ${done ? "done" : ""}"><button class="pmain" data-pcheck="${esc(norm(n))}"><span class="check">${ICON.check}</span><div class="main"><div class="ttl">${esc(n.charAt(0).toUpperCase() + n.slice(1))}</div><div class="meta">${pantryQty[norm(n)] ? "Il en faut " + esc(pantryQty[norm(n)]) + " · " : ""}${pp.pack} · ~${euro(pp.price)}</div></div></button>
-        <button class="pbuy" data-pbuy="${esc(norm(n))}" aria-label="J'en ai déjà">J'en ai</button></div>`; }).join("");
+        <button class="pbuy" data-pbuy="${esc(norm(n))}" aria-label="J'en ai déjà">J'en ai</button></div>`); }).join("");
   const haveList = extras.filter(n => have.has(norm(n)));
   const st = cartState.status;
   let action = "";
@@ -4015,11 +4042,10 @@ function renderCourses(){
     <h1 class="large">Courses</h1>
     ${keys.length ? `
     <div class="sect" style="margin-top:16px">
-      <div class="sect-h"><span>Produits</span><span style="text-transform:none">~${euro(total)}</span></div>
-      <div class="group ing">${rows}${buyRows}</div>
+      <div class="sect-h"><span>Produits · ~${euro(total)}</span><button class="act" data-act="${store.get("split-on", false) ? "splitoff" : "spliton"}">${store.get("split-on", false) ? "Liste unique" : `🎟️ Paniers de ${store.get("tr-cap", 25)} €`}</button></div>
+      ${store.get("split-on", false) ? splitGroups(forSplit) : `<div class="group ing">${rows}${buyRows}</div>`}
       <div class="sect-f">Touche une ligne pour la cocher. « J'en ai » retire de la liste ce que tu as déjà. Sel, poivre et huile ne sont jamais listés.${lookup ? ` Produits choisis au Carrefour Chamnord le ${new Date(lookup.at).toLocaleDateString("fr-FR")}, au meilleur prix au kilo.` : ""}</div>
     </div>
-    ${splitHtml(forSplit)}
     <div class="sect">
       <div class="sect-h"><span>Drive</span></div>
       <button class="btn fill" data-act="copylist">${ICON.cart}Copier la liste</button>
@@ -4339,8 +4365,8 @@ document.addEventListener("click", async e => {
   }
   if ((el = q("[data-copybin]"))) {
     const b = lastSplit && lastSplit.bins[+el.dataset.copybin]; if (!b) return;
-    const txt = `Commande ${+el.dataset.copybin + 1} (~${euro(b.total)})\n` + b.items.map(x => "- " + x.name).join("\n");
-    try { navigator.clipboard.writeText(txt).then(() => toast("Commande copiée"), () => toast("Copie impossible ici")); } catch (e) { toast("Copie impossible ici"); }
+    const txt = `Panier ${+el.dataset.copybin + 1} (~${euro(b.total)})\n` + b.items.map(x => "- " + x.name).join("\n");
+    try { navigator.clipboard.writeText(txt).then(() => toast("Panier copié"), () => toast("Copie impossible ici")); } catch (e) { toast("Copie impossible ici"); }
     haptic(); return;
   }
   if ((el = q("[data-pbuy]"))) {
@@ -4352,7 +4378,9 @@ document.addEventListener("click", async e => {
 
   if ((el = q("[data-ccheck],[data-pcheck]"))) {
     const key = el.dataset.ccheck || "p:" + el.dataset.pcheck, set = new Set(store.get("courses-checked", []));
-    set.has(key) ? set.delete(key) : set.add(key); store.set("courses-checked", [...set]); (el.dataset.pcheck ? el.closest(".row") : el).classList.toggle("done"); haptic(); return;
+    set.has(key) ? set.delete(key) : set.add(key); store.set("courses-checked", [...set]); (el.dataset.pcheck ? el.closest(".row") : el).classList.toggle("done"); haptic();
+    if (store.get("split-on", false)) { const pins = store.get("tr-assign", {}) || {}; if (set.has(key)) pins[key] = lastAssign[key]; else delete pins[key]; store.set("tr-assign", pins); renderCourses(); }
+    return;
   }
   if (!(el = q("[data-act]"))) return;
   const act = el.dataset.act;
