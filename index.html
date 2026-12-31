@@ -3325,7 +3325,8 @@ async function findProducts(){
 async function fillCart(){
   if (!mcpNS || !lookup || cartState.status === "adding") return;
   const { need } = shoppingList();
-  const products = Object.keys(need).map(k => lookup.items[k] && lookup.items[k].gtin ? { gtin: lookup.items[k].gtin, quantity: packsFor(need[k], lookup.items[k]) } : null).filter(Boolean);
+  const haveK = new Set(store.get("pantry-have", []));
+  const products = Object.keys(need).filter(k => !haveK.has("k:" + k)).map(k => lookup.items[k] && lookup.items[k].gtin ? { gtin: lookup.items[k].gtin, quantity: packsFor(need[k], lookup.items[k]) } : null).filter(Boolean);
   if (!products.length) { cartState = { status: "error", error: "nogtin" }; return renderCourses(); }
   cartState = { status: "adding" }; renderCourses();
   try {
@@ -3681,7 +3682,7 @@ let animIn = true;   // cascade d'apparition seulement à l'arrivée sur un ongl
 if (!TABS.some(t => t.id === tab)) tab = "menu";
 function renderTabbar(){
   const prev = $("tabind") && $("tabind").style.transform;
-  const n = Object.keys(shoppingList().need).length;
+  const haveK = new Set(store.get("pantry-have", [])), n = Object.keys(shoppingList().need).filter(k => !haveK.has("k:" + k)).length;
   $("tabbar").innerHTML = `<span class="tabind" id="tabind"></span>` + TABS.map(t => `<button data-tab="${t.id}" class="${t.id === tab ? "on" : ""}">${ICON[t.icon]}${t.label}${t.id === "courses" && n ? `<span class="badge">${n}</span>` : ""}</button>`).join("");
   const ind = $("tabind"); if (ind) { ind.style.transition = "none"; if (prev) ind.style.transform = prev; placeInd(); void ind.offsetWidth; ind.style.transition = ""; }
 }
@@ -4003,25 +4004,27 @@ function renderCourses(){
   const checked = new Set(store.get("courses-checked", []));
   let total = 0;
   const forSplit = [];   // lignes encore à acheter, pour la répartition en paniers
-  const rows = keys.map((k, i) => {
+  const have = new Set(store.get("pantry-have", []));
+  const rows = keys.filter(k => !have.has("k:" + k)).map((k, i) => {
     const it = lookup && lookup.items[k], packs = packsFor(need[k], it);
     const price = it && it.price ? it.price * packs : need[k] * priceOf(k);
     total += price;
     const done = checked.has(k);
     const name = (t => t.charAt(0).toUpperCase() + t.slice(1))(PRODUCTS[k].kw.replace(/ surgelés?| boîte| morceaux| léger| doux/g, ""));
-    return (h => (forSplit.push({ key: k, name, price, done, html: h }), h))(`<button class="row ${done ? "done" : ""} ${animIn ? "rise" : ""}" style="--i:${Math.min(i, 12)}" data-ccheck="${k}">
+    return (h => (forSplit.push({ key: k, name, price, done, html: h }), h))(`<div class="row ${done ? "done" : ""} ${animIn ? "rise" : ""}" style="--i:${Math.min(i, 12)}"><button class="pmain" data-ccheck="${k}">
       <span class="check">${ICON.check}</span>
       <div class="main"><div class="ttl">${(t => t.charAt(0).toUpperCase() + t.slice(1))(PRODUCTS[k].kw.replace(/ surgelés?| boîte| morceaux| léger| doux/g, ""))}</div>
         <div class="meta">${needText(k, need, kinds)}${it ? ` · ${packs} × ${esc(it.title)}` : ""}</div></div>
-      <span class="trail">${euro(price)}</span></button>`);
+      <span class="trail">${euro(price)}</span></button>
+      <button class="pbuy" data-pbuy="k:${k}" aria-label="J'en ai déjà">J'en ai</button></div>`);
   }).join("");
   // tout va dans la liste, sauf sel, poivre et huile ; « J'en ai » retire une ligne de la liste
-  const have = new Set(store.get("pantry-have", []));
   const extras = pantry.filter(n => !ALWAYS_HAVE.test(n));
   const buyRows = extras.filter(n => !have.has(norm(n))).map(n => { const k = "p:" + norm(n), done = checked.has(k), pp = pantryPrice(n); total += pp.price; return (h => (forSplit.push({ key: k, name: n.charAt(0).toUpperCase() + n.slice(1), price: pp.price, done, html: h }), h))(`
         <div class="row ${done ? "done" : ""}"><button class="pmain" data-pcheck="${esc(norm(n))}"><span class="check">${ICON.check}</span><div class="main"><div class="ttl">${esc(n.charAt(0).toUpperCase() + n.slice(1))}</div><div class="meta">${pantryQty[norm(n)] ? "Il en faut " + esc(pantryQty[norm(n)]) + " · " : ""}${pp.pack} · ~${euro(pp.price)}</div></div></button>
         <button class="pbuy" data-pbuy="${esc(norm(n))}" aria-label="J'en ai déjà">J'en ai</button></div>`); }).join("");
-  const haveList = extras.filter(n => have.has(norm(n)));
+  const haveList = keys.filter(k => have.has("k:" + k)).map(k => ({ id: "k:" + k, label: (t => t.charAt(0).toUpperCase() + t.slice(1))(PRODUCTS[k].kw.replace(/ surgelés?| boîte| morceaux| léger| doux/g, "")) }))
+    .concat(extras.filter(n => have.has(norm(n))).map(n => ({ id: norm(n), label: n.charAt(0).toUpperCase() + n.slice(1) })));
   const st = cartState.status;
   let action = "";
   if (!mcpNS) action = `<p class="note">Ouvre l'appli depuis Claude, connecté à ton compte, pour remplir ton panier Carrefour automatiquement.</p>`;
@@ -4053,9 +4056,9 @@ function renderCourses(){
     </div>
     ${haveList.length ? `<div class="sect">
       <div class="sect-h"><span>Déjà chez toi</span></div>
-      <div class="group">${haveList.map(n => `
-        <div class="row"><div class="main"><div class="ttl" style="color:var(--label2)">${esc(n.charAt(0).toUpperCase() + n.slice(1))}</div></div>
-        <button class="pbuy on" data-pbuy="${esc(norm(n))}" aria-label="Remettre dans la liste">Remettre</button></div>`).join("")}</div>
+      <div class="group">${haveList.map(h => `
+        <div class="row"><div class="main"><div class="ttl" style="color:var(--label2)">${esc(h.label)}</div></div>
+        <button class="pbuy on" data-pbuy="${esc(h.id)}" aria-label="Remettre dans la liste">Remettre</button></div>`).join("")}</div>
       <div class="sect-f">Retirés de la liste et du total. « Remettre » si finalement il t'en faut.</div>
     </div>` : ""}
     <div class="sect">
@@ -4372,13 +4375,13 @@ document.addEventListener("click", async e => {
   if ((el = q("[data-pbuy]"))) {
     const n = el.dataset.pbuy, have = new Set(store.get("pantry-have", [])), had = !have.has(n);
     had ? have.add(n) : have.delete(n); store.set("pantry-have", [...have]);
-    const set = new Set(store.get("courses-checked", [])); set.delete("p:" + n); store.set("courses-checked", [...set]);
+    const set = new Set(store.get("courses-checked", [])); set.delete(n.startsWith("k:") ? n.slice(2) : "p:" + n); store.set("courses-checked", [...set]);
     haptic(); renderCourses(); toast(had ? "Retiré : tu en as déjà" : "Remis dans la liste"); return;
   }
 
   if ((el = q("[data-ccheck],[data-pcheck]"))) {
     const key = el.dataset.ccheck || "p:" + el.dataset.pcheck, set = new Set(store.get("courses-checked", []));
-    set.has(key) ? set.delete(key) : set.add(key); store.set("courses-checked", [...set]); (el.dataset.pcheck ? el.closest(".row") : el).classList.toggle("done"); haptic();
+    set.has(key) ? set.delete(key) : set.add(key); store.set("courses-checked", [...set]); el.closest(".row").classList.toggle("done"); haptic();
     if (store.get("split-on", false)) { const pins = store.get("tr-assign", {}) || {}; if (set.has(key)) pins[key] = lastAssign[key]; else delete pins[key]; store.set("tr-assign", pins); renderCourses(); }
     return;
   }
@@ -4423,7 +4426,8 @@ document.addEventListener("click", async e => {
   }
   if (act === "copylist") {
     const { need, kinds, pantry, pantryQty } = shoppingList();
-    const lines = Object.keys(need).sort((a, b) => PRODUCTS[a].kw.localeCompare(PRODUCTS[b].kw, "fr"))
+    const haveK = new Set(store.get("pantry-have", []));
+    const lines = Object.keys(need).filter(k => !haveK.has("k:" + k)).sort((a, b) => PRODUCTS[a].kw.localeCompare(PRODUCTS[b].kw, "fr"))
       .map(k => "- " + PRODUCTS[k].kw.replace(/ surgelés?| boîte| morceaux| léger| doux/g, "") + " : " + needText(k, need, kinds));
     const have = new Set(store.get("pantry-have", [])), extra = pantry.filter(p => !ALWAYS_HAVE.test(p) && !have.has(norm(p)));
     const txt = "Courses de la semaine\n" + lines.concat(extra.map(p => "- " + p + (pantryQty[norm(p)] ? " : " + pantryQty[norm(p)] : ""))).join("\n");
